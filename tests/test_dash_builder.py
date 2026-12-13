@@ -1,5 +1,7 @@
 import itertools
+import sys
 import threading
+import types
 
 import pytest
 import requests
@@ -617,6 +619,219 @@ def test_stopping_an_old_server_keeps_the_state_of_a_newer_one(monkeypatch):
     assert dash_builder._HTTPD is new_httpd
     assert dash_builder._HTTPD_THREAD is new_thread
     assert dash_builder._LATEST_MANIFEST_ID == manifest_id
+    assert manifest_id in dash_builder._MANIFESTS
+
+
+class _UsageHttpd(_LoopHttpd):
+    """_LoopHttpd with a port; every request advances the fake clock by 1 s."""
+
+    server_port = 8123
+
+    def __init__(self, clock, on_request=None):
+        def advance(calls):
+            clock["now"] += 1
+            if calls > 100_000:
+                raise AssertionError("the serving loop did not stop")
+            if on_request is not None:
+                on_request(calls)
+
+        super().__init__(on_request=advance)
+
+
+class _FakePlaylist:
+    def __init__(self, paths):
+        self.paths = paths
+
+    def size(self):
+        return len(self.paths)
+
+    def __getitem__(self, index):
+        path = self.paths[index]
+        return types.SimpleNamespace(getPath=lambda: path)
+
+
+def _install_fake_kodi(monkeypatch, playing=None, video_playlist=(), abort_after=None):
+    """Fake xbmc with a Player that plays `playing` and a video playlist."""
+    state = {"checks": 0, "playing": playing}
+
+    class FakeMonitor:
+        def abortRequested(self):
+            state["checks"] += 1
+            return abort_after is not None and state["checks"] > abort_after
+
+    class FakePlayer:
+        def isPlaying(self):
+            return state["playing"] is not None
+
+        def getPlayingFile(self):
+            return state["playing"]
+
+    playlists = {1: _FakePlaylist(list(video_playlist)), 0: _FakePlaylist([])}
+    monkeypatch.setitem(sys.modules, "xbmc", types.SimpleNamespace(
+        Monitor=FakeMonitor,
+        Player=FakePlayer,
+        PlayList=lambda kind: playlists[kind],
+        PLAYLIST_VIDEO=1,
+        PLAYLIST_MUSIC=0,
+    ))
+    return state
+
+
+@pytest.fixture
+def settable_clock(monkeypatch):
+    state = {"now": 10_000.0}
+    monkeypatch.setattr(dash_builder, "monotonic", lambda: state["now"])
+    return state
+
+
+def _serve(httpd):
+    with dash_builder._HTTPD_STATE_LOCK:
+        dash_builder._HTTPD = httpd
+        dash_builder._HTTPD_THREAD = object()
+        dash_builder._register_manifest_locked(b"manifest")
+    dash_builder._handle_request(httpd)
+
+
+def test_handle_request_stops_an_unused_server_after_the_grace(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    _install_fake_kodi(monkeypatch)
+    httpd = _UsageHttpd(settable_clock)
+
+    _serve(httpd)
+
+    # First check after 5 s finds it unused; it stops 60 s after the registration.
+    assert httpd.calls == dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS + 5
+    assert httpd.closed is True
+    assert dash_builder._HTTPD is None
+    assert dash_builder._HTTPD_THREAD is None
+    assert dash_builder._MANIFESTS == {}
+
+
+def test_unused_grace_counts_from_the_last_manifest_registration(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    _install_fake_kodi(monkeypatch)
+
+    def register_late(calls):
+        # A manifest registered long after the server was found unused, e.g.
+        # after a slow subtitle download.
+        if calls == 50:
+            with dash_builder._HTTPD_STATE_LOCK:
+                dash_builder._register_manifest_locked(b"late")
+
+    httpd = _UsageHttpd(settable_clock, on_request=register_late)
+
+    _serve(httpd)
+
+    assert httpd.calls == 50 + dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS
+    assert httpd.closed is True
+
+
+def test_unused_grace_counts_from_the_last_manifest_request(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    _install_fake_kodi(monkeypatch)
+
+    def request_late(calls):
+        if calls == 40:
+            dash_builder.HttpHandler._resolve_manifest_payload(
+                _ManifestRequest("http://127.0.0.1:8123/manifest/{}.mpd".format(
+                    dash_builder._LATEST_MANIFEST_ID)))
+
+    httpd = _UsageHttpd(settable_clock, on_request=request_late)
+
+    _serve(httpd)
+
+    assert httpd.calls == 40 + dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS
+    assert httpd.closed is True
+
+
+def test_handle_request_keeps_a_server_whose_manifest_plays(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    _install_fake_kodi(
+        monkeypatch, playing="http://127.0.0.1:8123/manifest/x.mpd|User-Agent=ua", abort_after=500)
+    httpd = _UsageHttpd(settable_clock)
+
+    _serve(httpd)
+
+    # Only the abort ended the loop.
+    assert httpd.calls == 500
+    assert httpd.closed is True
+
+
+def test_handle_request_stops_once_the_manifest_has_stopped_playing(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    kodi = _install_fake_kodi(monkeypatch, playing="http://127.0.0.1:8123/manifest/x.mpd")
+
+    def stop_playing(calls):
+        if calls == 300:
+            kodi["playing"] = None
+
+    httpd = _UsageHttpd(settable_clock, on_request=stop_playing)
+
+    _serve(httpd)
+
+    # The check at 300 s is the first one that finds it unused.
+    assert httpd.calls == 300 + dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS
+    assert httpd.closed is True
+
+
+def test_queued_manifest_keeps_the_server_for_at_most_the_queued_limit(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    monkeypatch.setattr(dash_builder, "DASH_HTTPD_MAX_QUEUED_SECONDS", 200)
+    _install_fake_kodi(monkeypatch, video_playlist=["http://127.0.0.1:8123/manifest/x.mpd"])
+    httpd = _UsageHttpd(settable_clock)
+
+    _serve(httpd)
+
+    # Queued until 200 s after the last request, then the 60 s grace from there.
+    assert httpd.calls == 200 + dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS
+    assert httpd.closed is True
+
+
+def test_another_servers_url_in_the_playlist_does_not_keep_the_server(monkeypatch, settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    _install_fake_kodi(monkeypatch, video_playlist=["http://127.0.0.1:9999/manifest/x.mpd"])
+    httpd = _UsageHttpd(settable_clock)
+
+    _serve(httpd)
+
+    assert httpd.calls == dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS + 5
+
+
+def test_usage_probe_counts_a_playlist_that_changes_while_walked_as_queued(monkeypatch):
+    class ShrinkingPlaylist:
+        def size(self):
+            return 2
+
+        def __getitem__(self, _index):
+            raise RuntimeError("the playlist has fewer entries now")
+
+    class IdlePlayer:
+        def isPlaying(self):
+            return False
+
+    monkeypatch.setitem(sys.modules, "xbmc", types.SimpleNamespace(
+        Player=IdlePlayer,
+        PlayList=lambda _kind: ShrinkingPlaylist(),
+        PLAYLIST_VIDEO=1,
+        PLAYLIST_MUSIC=0,
+    ))
+
+    probe = dash_builder._usage_probe_factory(_UsageHttpd({"now": 0.0}))
+
+    assert probe() == dash_builder._QUEUED
+
+
+def test_retiring_an_old_server_keeps_the_state_of_a_newer_one(settable_clock):
+    dash_builder._reset_httpd_state_for_tests()
+    old_httpd = _LoopHttpd()
+    new_httpd = _LoopHttpd()
+    with dash_builder._HTTPD_STATE_LOCK:
+        dash_builder._HTTPD = new_httpd
+        manifest_id = dash_builder._register_manifest_locked(b"manifest")
+    settable_clock["now"] += dash_builder.DASH_HTTPD_UNUSED_GRACE_SECONDS
+
+    assert dash_builder._retire_if_unused(old_httpd, 0) is True
+    assert dash_builder._HTTPD is new_httpd
     assert manifest_id in dash_builder._MANIFESTS
 
 

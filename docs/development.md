@@ -58,10 +58,9 @@ Add a test for every change in `core`; CI refuses pull requests whose tests fail
 | `docs/`, `mkdocs.yml` | This documentation. |
 | `.github/` | Workflows and the build and publish scripts. |
 
-`addon.xml` sets `reuselanguageinvoker`, so Kodi keeps the Python interpreter between calls of the add-on: imported
-modules (yt-dlp above all) and module-level state in `core/` survive from one call to the next, while `service.py`
-itself runs again each time. Keep code in `core/` safe to run repeatedly in the same interpreter, for example patches
-that apply only once, and remember that the `xbmc*` modules belong to the current call.
+Every call of the add-on runs in a new Python interpreter, so nothing in `core/` survives from one call to the next.
+Kodi frees an interpreter only after all threads of its call have ended, so a thread started by a call must end on its
+own (see the DASH manifest server). Remember that the `xbmc*` modules belong to the current call.
 
 ## Running the add-on from a checkout
 

@@ -147,9 +147,10 @@ that manifest:
 - It writes an MPD with one adaptation set per kind: video, audio per language, with the codec, bandwidth, resolution
   and duration from yt-dlp. Descriptive audio tracks are marked so ISA does not pick them by default.
 - A small HTTP server on localhost, started on demand, serves the manifest. ISA requests it, and the stream URLs in it
-  point straight at the site; the add-on is not in the media path. The server stays up for the whole Kodi session and
-  stops when Kodi asks the add-on to quit. It keeps the 20 most recently used manifests, so manifest URLs handed to
-  Kodi earlier keep working.
+  point straight at the site; the add-on is not in the media path. The server stays up while one of its manifests
+  plays or waits in the video or music playlist, and stops 60 seconds after that, or when Kodi asks the add-on to quit.
+  Only then can Kodi free the Python interpreter of the call that started it, so a manifest URL from an earlier call
+  stops working once its server has stopped. A server keeps its 20 most recently used manifests.
 - Stream URLs expire, so when ISA requests a manifest after the refresh delay has passed without a request (*DASH
   manifest refresh delay*, 120 seconds by default; a resume after a pause, a seek after a long time), the add-on
   re-resolves the page with yt-dlp and regenerates the manifest with fresh URLs.

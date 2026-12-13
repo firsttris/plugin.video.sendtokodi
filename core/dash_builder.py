@@ -15,9 +15,22 @@ from uuid import uuid4
 
 # Doubles as the manifest refresh delay: after this many seconds without a
 # request, a request on a cached manifest re-resolves it with fresh stream urls.
-# The local server itself stays up for the whole Kodi session and stops when
-# Kodi requests an abort.
 DASH_HTTPD_IDLE_TIMEOUT_SECONDS = 120
+
+# The local server stays up while Kodi may still open one of its manifest urls:
+# while one is playing or waits in the video or music playlist. Kodi does not
+# end a Python invocation before all of its threads have ended
+# (CPythonInvoker::execute waits for them), so a server thread that lived for
+# the whole session kept every interpreter that started one - yt-dlp included -
+# in memory until Kodi exited.
+# Grace before an unused server stops; covers the gap between handing the url
+# to Kodi and Kodi reporting it as the playing file.
+DASH_HTTPD_UNUSED_GRACE_SECONDS = 60
+# A manifest that only waits in a playlist keeps the server for at most this
+# long after its last request; a playing one keeps it for as long as it plays.
+DASH_HTTPD_MAX_QUEUED_SECONDS = 6 * 3600
+# How often the serving loop asks Kodi whether a manifest is still in use.
+_USAGE_CHECK_INTERVAL_SECONDS = 5
 
 # Bounded LRU of served manifests; the least recently used one is evicted.
 _MANIFEST_CACHE_SIZE = 20
@@ -507,16 +520,108 @@ def _abort_requested_factory():
     return monitor.abortRequested
 
 
+_PLAYING = 'playing'
+_QUEUED = 'queued'
+
+
+def _usage_probe_factory(httpd):
+    """Return a callable that reports how Kodi uses this server's manifest urls.
+
+    The callable returns _PLAYING while Kodi plays one of them, _QUEUED while
+    one waits in the video or music playlist, else None. Outside Kodi (tests,
+    no xbmc module, no Player or PlayList) it always returns _PLAYING; there is
+    no abort there either, so the server never stops on its own.
+    """
+    try:
+        import xbmc
+        player = xbmc.Player()
+        playlists = (xbmc.PlayList(xbmc.PLAYLIST_VIDEO), xbmc.PlayList(xbmc.PLAYLIST_MUSIC))
+        prefix = 'http://127.0.0.1:{}/'.format(httpd.server_port)
+    except Exception:
+        return lambda: _PLAYING
+
+    def ours(path):
+        # Kodi keeps a "|header=value" suffix as part of the path; a prefix
+        # match ignores it.
+        return (path or '').startswith(prefix)
+
+    def probe():
+        try:
+            if player.isPlaying() and ours(player.getPlayingFile()):
+                return _PLAYING
+        except Exception:
+            # getPlayingFile raises when the playback ended in between.
+            pass
+        try:
+            for playlist in playlists:
+                for index in range(playlist.size()):
+                    if ours(playlist[index].getPath()):
+                        return _QUEUED
+        except Exception:
+            # The playlist shrank while it was walked; check again next time
+            # instead of dropping a manifest that may still wait in it.
+            return _QUEUED
+        return None
+
+    return probe
+
+
+def _last_manifest_access_locked():
+    return max((entry.get('last_access_at', 0) for entry in _MANIFESTS.values()), default=0)
+
+
+def _last_manifest_access():
+    with _HTTPD_STATE_LOCK:
+        return _last_manifest_access_locked()
+
+
+def _retire_if_unused(httpd, unused_since):
+    """Detach httpd from the module state if it has been unused for the grace.
+
+    Registering a manifest and requests for one count as use, so a url that
+    Kodi has not opened yet keeps the server. Deciding under the state lock
+    means start_httpd either registers its manifest in time to keep this
+    server or starts a new one; it never hands out a url of a closing server.
+    """
+    global _HTTPD, _HTTPD_THREAD, _LATEST_MANIFEST_ID
+    with _HTTPD_STATE_LOCK:
+        idle_since = max(unused_since, _last_manifest_access_locked())
+        if monotonic() - idle_since < DASH_HTTPD_UNUSED_GRACE_SECONDS:
+            return False
+        if _HTTPD is httpd:
+            _HTTPD = None
+            _HTTPD_THREAD = None
+            _LATEST_MANIFEST_ID = None
+            _MANIFESTS.clear()
+        return True
+
+
 def _handle_request(httpd):
-    # The server lives for the Kodi session (reuselanguageinvoker keeps the
-    # module state between calls), so old localhost manifest urls handed to
-    # Kodi keep working. handle_request returns every httpd.timeout seconds, so
-    # the loop notices when Kodi requests an abort and the add-on can unload
-    # without a thread stuck in a blocking accept.
+    # handle_request returns every httpd.timeout seconds, so the loop notices
+    # an abort or an unused server without a thread stuck in a blocking accept.
+    # Ending the thread is what lets Kodi tear the interpreter down (see
+    # DASH_HTTPD_UNUSED_GRACE_SECONDS).
     abort_requested = _abort_requested_factory()
+    usage = _usage_probe_factory(httpd)
+    next_check = monotonic() + _USAGE_CHECK_INTERVAL_SECONDS
+    unused_since = None
     try:
         while not abort_requested():
             httpd.handle_request()
+            now = monotonic()
+            if now < next_check:
+                continue
+            next_check = now + _USAGE_CHECK_INTERVAL_SECONDS
+            state = usage()
+            if state == _PLAYING or (
+                    state == _QUEUED
+                    and now - _last_manifest_access() < DASH_HTTPD_MAX_QUEUED_SECONDS):
+                unused_since = None
+                continue
+            if unused_since is None:
+                unused_since = now
+            if _retire_if_unused(httpd, unused_since):
+                break
     finally:
         _stop_httpd(httpd)
 
@@ -544,7 +649,7 @@ def _ensure_httpd_started_locked():
     server_address = ('127.0.0.1', 0)
     httpd = ThreadingHTTPServer(server_address, HttpHandler)
     # Return from handle_request every second so the serving loop can check
-    # for a Kodi abort; there is no idle shutdown.
+    # for a Kodi abort and whether Kodi still uses the server.
     httpd.timeout = 1
     httpd.handle_timeout = lambda: None
 
