@@ -21,6 +21,7 @@ zip -r "$RUNNER_TEMP/plugin.video.sendtokodi-$VERSION.zip" plugin.video.sendtoko
        "plugin.video.sendtokodi/tests/*" \
        "plugin.video.sendtokodi/docs/*" \
        "plugin.video.sendtokodi/mkdocs.yml" \
+       "plugin.video.sendtokodi/overrides/*" \
        "plugin.video.sendtokodi/requirements-dev.txt" \
        "plugin.video.sendtokodi/requirements-docs.txt" \
        "plugin.video.sendtokodi/pytest.ini" \

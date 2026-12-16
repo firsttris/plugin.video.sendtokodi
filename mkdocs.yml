@@ -1,6 +1,7 @@
 # Documentation as a website: https://firsttris.github.io/plugin.video.sendtokodi/
-# Source is docs/, built with MkDocs Material (.github/workflows/docs.yml).
-# Locally: pip install -r requirements-docs.txt && mkdocs serve
+# Source is docs/, built with Zensical (.github/workflows/docs.yml), the successor of
+# MkDocs Material; it reads this file unchanged (https://zensical.org/docs/setup/basics/).
+# Locally: pip install -r requirements-docs.txt && zensical serve
 site_name: SendToKodi · Kodi Add-on
 site_description: >-
   SendToKodi is a Kodi add-on that plays videos and audio from YouTube, Twitch,
@@ -21,7 +22,8 @@ docs_dir: docs
 use_directory_urls: false
 
 nav:
-  - Overview: README.md
+  - Start: index.md
+  - Overview: overview.md
   - Users:
       - Installation: installation.md
       - Usage: usage.md
@@ -36,6 +38,8 @@ nav:
 
 theme:
   name: material
+  # Preview image when a link is shared, structured data on the start page (overrides/main.html)
+  custom_dir: overrides
   language: en
   logo: assets/icon.png
   favicon: assets/favicon.png
@@ -74,14 +78,18 @@ theme:
 
 extra_css:
   - assets/stylesheets/extra.css
+  - assets/stylesheets/startpage.css
 
 plugins:
-  - search:
-      lang: en
-  - git-revision-date-localized:
-      type: date
-      locale: en
-      fallback_to_build_date: true
+  # The search is built in; its language comes from theme.language. Zensical does not
+  # implement git-revision-date-localized yet and ignores unlisted plugins silently
+  # (https://zensical.org/docs/compatibility/mkdocs/plugins/), so it is gone for now.
+  - search
+  # Fonts and other external files are downloaded at build time and served from
+  # assets/external/, so the browser asks neither Google Fonts nor a CDN (privacy).
+  # Only in CI (GitHub sets CI=true): without network, --strict would fail locally.
+  - privacy:
+      enabled: !ENV [CI, false]
 
 markdown_extensions:
   - admonition

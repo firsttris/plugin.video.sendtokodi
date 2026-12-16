@@ -1,5 +1,7 @@
 ---
-description: Documentation for the SendToKodi Kodi add-on. Install it, send videos from your browser or phone to Kodi, configure yt-dlp, Deno and adaptive streaming, integrate it via JSON-RPC.
+description: >-
+  Documentation for the SendToKodi Kodi add-on. Install it, send videos from your browser or phone to Kodi,
+  configure yt-dlp, Deno and adaptive streaming, integrate it via JSON-RPC.
 ---
 
 # SendToKodi documentation

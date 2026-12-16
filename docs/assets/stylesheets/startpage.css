@@ -1,0 +1,176 @@
+/* Start page (index.md): large pictures, little text, one feature per row. Same layout as the
+   start page of Haben (https://haben.app/, Speicherstadt/haben, docs/assets/stylesheets/startseite.css). */
+
+.showcase-hero {
+  text-align: center;
+  margin: 1rem 0 2.5rem;
+}
+
+.md-typeset .showcase-hero h1 {
+  margin: 0 auto 0.8rem;
+  max-width: 22em;
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--md-default-fg-color);
+}
+
+.showcase-hero .showcase-claim,
+.showcase-center .showcase-claim {
+  margin: 0 auto 1.4rem;
+  max-width: 36em;
+  font-size: 1.05rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.showcase-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--md-primary-fg-color--dark);
+}
+
+[data-md-color-scheme="slate"] .showcase-kicker {
+  color: var(--md-primary-fg-color--light);
+}
+
+/* The pictures carry their size, so the page does not jump while loading. They float above the page
+   with an edge and a shadow */
+.md-typeset .showcase-shot img,
+.md-typeset .showcase-phone img {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 0.6rem;
+  box-shadow: 0 0 0 1px var(--md-default-fg-color--lightest), 0 0.8rem 2.4rem rgb(0 0 0 / 18%);
+}
+
+.md-typeset .showcase-shot--hero img {
+  margin: 0 auto 1rem;
+  box-shadow: 0 0 0 1px var(--md-default-fg-color--lightest), 0 1.2rem 3.2rem rgb(0 0 0 / 26%);
+}
+
+/* At most 16rem, but never wider than the column: 1rem is 20 px in the theme, more with a large font */
+.md-typeset .showcase-phone img {
+  max-width: min(16rem, 100%);
+}
+
+.showcase-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 2.5rem;
+  align-items: center;
+  margin: 4.5rem 0;
+}
+
+.showcase-feature--flip {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+.showcase-feature--flip > :first-child {
+  order: 2;
+}
+
+.md-typeset .showcase-feature h2 {
+  margin-top: 0.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.md-typeset .showcase-center h2,
+.md-typeset .showcase-hero h2 {
+  font-weight: 700;
+}
+
+.showcase-center {
+  text-align: center;
+}
+
+.showcase-cards {
+  display: grid;
+  /* min(): with a large font, 14rem is wider than the column on a phone */
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 3rem;
+}
+
+/* Six cards: three columns on the desktop instead of a half-empty second row */
+@media screen and (min-width: 60em) {
+  .showcase-cards--six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.md-typeset .showcase-cards > div {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.6rem;
+}
+
+.md-typeset .showcase-cards p {
+  margin: 0.3rem 0 0;
+}
+
+/* The buttons under a heading: side by side with a gap, stacked on a phone */
+.md-typeset .showcase-hero p:has(> .md-button) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+.md-typeset .showcase-hero .md-button {
+  margin: 0;
+}
+
+/* The accent of a heading in the brand colour */
+.md-typeset .showcase-hero .showcase-accent {
+  color: var(--md-primary-fg-color);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .showcase-hero .showcase-accent {
+  color: var(--md-primary-fg-color--light);
+}
+
+/* A small note under the buttons, not in the subtitle */
+.md-typeset .showcase-hero .showcase-note {
+  margin: 0.4rem auto 0;
+  font-size: 0.75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* One sentence under the cards: small and centred, with room before the next section */
+.md-typeset .showcase-aside {
+  margin: -1.5rem auto 3rem;
+  max-width: 44em;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Phone and tablet: one column, the text above its picture */
+@media screen and (max-width: 59.99em) {
+  .showcase-feature,
+  .showcase-feature--flip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin: 3rem 0;
+  }
+
+  .showcase-feature--flip > :first-child {
+    order: 0;
+  }
+
+  .md-typeset .showcase-hero h1 {
+    font-size: 1.7rem;
+  }
+}
+
+@media screen and (max-width: 29.99em) {
+  .md-typeset .showcase-hero .md-button {
+    width: 100%;
+    max-width: 20rem;
+    text-align: center;
+  }
+}

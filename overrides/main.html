@@ -1,0 +1,72 @@
+{#- For search engines and the preview when a link is shared (messengers, mail, social networks).
+    Title and description come from the front matter of each page (`title:`, `description:`),
+    else from site_name and site_description; the theme sets `<title>` and
+    `<meta name="description">` from the same values. The image is social-preview.png
+    (1280 x 640); a page can name its own with `image:`. Same template as Haben
+    (Speicherstadt/haben, overrides/main.html). -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {%- set seo_title = (page.meta.title if page and page.meta and page.meta.title else page.title) if page else config.site_name -%}
+  {%- set seo_description = page.meta.description if page and page.meta and page.meta.description else config.site_description -%}
+  {%- set seo_image = config.site_url ~ (page.meta.image if page and page.meta and page.meta.image else "social-preview.png") -%}
+  {%- set seo_url = page.canonical_url if page and page.canonical_url else config.site_url -%}
+  {#- Zensical knows neither page.is_homepage nor page.file, only url and canonical_url -#}
+  {%- set is_home = page and page.url == "index.html" -%}
+  {%- if not page or not page.canonical_url %}
+    {#- The 404 page (without canonical_url) does not belong in the index -#}
+    <meta name="robots" content="noindex">
+  {%- endif %}
+  <meta property="og:type" content="{{ 'website' if is_home else 'article' }}">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ seo_title }} · {{ config.site_name }}">
+  <meta property="og:description" content="{{ seo_description }}">
+  <meta property="og:url" content="{{ seo_url }}">
+  <meta property="og:image" content="{{ seo_image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="SendToKodi: play YouTube, Twitch and 1000+ websites on Kodi">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_title }} · {{ config.site_name }}">
+  <meta name="twitter:description" content="{{ seo_description }}">
+  <meta name="twitter:image" content="{{ seo_image }}">
+  {%- if is_home %}
+  {#- Structured data (https://schema.org/SoftwareApplication, https://schema.org/WebSite):
+      search engines recognise SendToKodi as a free application and this site as its website. #}
+  <script type="application/ld+json">
+    {{ {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": config.site_url ~ "#website",
+          "name": config.site_name,
+          "url": config.site_url,
+          "inLanguage": "en",
+          "description": config.site_description
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": config.site_url ~ "#software",
+          "name": "SendToKodi",
+          "url": config.site_url,
+          "description": config.site_description,
+          "applicationCategory": "MultimediaApplication",
+          "operatingSystem": "Kodi 19+ on Windows, Linux, macOS, Android, LibreELEC, CoreELEC",
+          "inLanguage": "en",
+          "isAccessibleForFree": true,
+          "license": "https://opensource.org/licenses/MIT",
+          "image": seo_image,
+          "downloadUrl": "https://github.com/firsttris/plugin.video.sendtokodi/releases/latest",
+          "installUrl": config.site_url ~ "installation.html",
+          "softwareHelp": config.site_url ~ "overview.html",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "featureList": ["Plays 1000+ websites through yt-dlp", "Adaptive streaming up to 4K and 8K", "Automatic yt-dlp and Deno updates", "Playlists and queue", "SponsorBlock", "JSON-RPC integration"],
+          "sameAs": [config.repo_url]
+        }
+      ]
+    } | tojson }}
+  </script>
+  {%- endif %}
+{% endblock %}

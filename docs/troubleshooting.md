@@ -1,5 +1,8 @@
 ---
-description: Fix SendToKodi problems in Kodi. Video doesn't play, "Could not resolve the url", YouTube "Sign in to confirm you're not a bot", yt-dlp unavailable, Deno on Raspberry Pi and ARMv7, adaptive streaming, where to find the Kodi log and how to report a bug.
+description: >-
+  Fix SendToKodi problems in Kodi. Video doesn't play, "Could not resolve the url", YouTube "Sign in to
+  confirm you're not a bot", yt-dlp unavailable, Deno on Raspberry Pi and ARMv7, adaptive streaming, where to
+  find the Kodi log and how to report a bug.
 ---
 
 # Troubleshooting

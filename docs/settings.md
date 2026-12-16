@@ -1,5 +1,8 @@
 ---
-description: Reference for every SendToKodi setting in Kodi: auto-download, JavaScript runtime (Deno, QuickJS), yt-dlp release channel and updates, yt-dlp config file, adaptive streaming, DASH builder, stream selection, maximum resolution and SponsorBlock.
+description: >-
+  Reference for every SendToKodi setting in Kodi: auto-download, JavaScript runtime (Deno, QuickJS), yt-dlp
+  release channel and updates, yt-dlp config file, adaptive streaming, DASH builder, stream selection, maximum
+  resolution and SponsorBlock.
 ---
 
 # Settings
