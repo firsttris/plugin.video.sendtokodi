@@ -1,5 +1,7 @@
 ---
-description: How to install the SendToKodi add-on in Kodi 19, 20 and 21 on Windows, Linux, macOS, Android, LibreELEC and CoreELEC, with automatic updates from the SendToKodi repository.
+description: >-
+  How to install the SendToKodi add-on in Kodi 19, 20 and 21 on Windows, Linux, macOS, Android, LibreELEC and
+  CoreELEC, with automatic updates from the SendToKodi repository.
 ---
 
 # Installation

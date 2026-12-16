@@ -1,5 +1,8 @@
 ---
-description: Develop the SendToKodi Kodi add-on. Local setup, running the unit tests with pytest and coverage, the project structure, running the add-on from a checkout in Kodi, continuous integration, releases and the SendToKodi repository, writing documentation.
+description: >-
+  Develop the SendToKodi Kodi add-on. Local setup, running the unit tests with pytest and coverage, the
+  project structure, running the add-on from a checkout in Kodi, continuous integration, releases and the
+  SendToKodi repository, writing documentation.
 ---
 
 # Development
@@ -95,7 +98,7 @@ Kodi's log (`kodi.log` in the user data folder) is where `log()` calls from the 
 - **build-pr** runs the tests and builds the add-on ZIP for every pull request against `master`; the ZIP is attached
   to the run as an artifact for manual testing. Draft pull requests don't build; marking them *Ready for review* does.
 - **build-master** runs the tests on every push to `master` and uploads the coverage to Codecov.
-- **Docs** builds this documentation with `mkdocs build --strict` for pull requests that touch `docs/` and publishes
+- **Docs** builds this documentation with `zensical build --strict` for pull requests that touch `docs/` and publishes
   it to GitHub Pages on `master`.
 
 Documentation-only changes (`*.md`, `docs/`) don't trigger the test builds.
@@ -118,16 +121,18 @@ edited by hand for a release.
 
 ## Writing documentation
 
-The documentation is Markdown in `docs/`, built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/)
+The documentation is Markdown in `docs/`, built with [Zensical](https://zensical.org/), the successor of MkDocs Material,
 and published at [firsttris.github.io/plugin.video.sendtokodi](https://firsttris.github.io/plugin.video.sendtokodi/).
 
 ```bash
 pip install -r requirements-docs.txt
-mkdocs serve        # live preview at http://127.0.0.1:8000
-mkdocs build --strict
+zensical serve      # live preview at http://127.0.0.1:8000
+zensical build --strict
 ```
 
-`mkdocs.yml` holds the navigation; add new pages there. Every page starts with a `description` in its front matter,
+`mkdocs.yml` holds the navigation (Zensical reads it unchanged); add new pages there. `index.md` is the start page
+that presents the product in pictures (styles in `docs/assets/stylesheets/startpage.css`); `overview.md` lists
+every page. `overrides/main.html` adds the preview image for shared links and structured data for search engines. Every page starts with a `description` in its front matter,
 which becomes the page's meta description for search engines. Links between pages are relative Markdown links
 (`settings.md#yt-dlp`), which work on GitHub and on the site alike. `--strict` fails on broken links, so run it before
 pushing; CI runs it on every pull request. The README on GitHub stays the short overview and links here for details.

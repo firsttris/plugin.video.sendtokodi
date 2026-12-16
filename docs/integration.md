@@ -1,5 +1,7 @@
 ---
-description: Integrate SendToKodi via Kodi JSON-RPC, the plugin:// URL, yt-dlp options per request, the queue action, M3U playlists, STRM files, other Kodi add-ons, Home Assistant and shell scripts with curl.
+description: >-
+  Integrate SendToKodi via Kodi JSON-RPC, the plugin:// URL, yt-dlp options per request, the queue action, M3U
+  playlists, STRM files, other Kodi add-ons, Home Assistant and shell scripts with curl.
 ---
 
 # API & integration

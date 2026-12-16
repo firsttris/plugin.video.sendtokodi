@@ -1,5 +1,8 @@
 ---
-description: Frequently asked questions about SendToKodi. Which sites work, does it cast like Chromecast, is it free, does it work on Android TV, Fire TV, Raspberry Pi, LibreELEC and CoreELEC, how to play YouTube on Kodi without ads.
+description: >-
+  Frequently asked questions about SendToKodi. Which sites work, does it cast like Chromecast, is it free,
+  does it work on Android TV, Fire TV, Raspberry Pi, LibreELEC and CoreELEC, how to play YouTube on Kodi
+  without ads.
 ---
 
 # FAQ

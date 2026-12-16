@@ -1,5 +1,7 @@
 ---
-description: Send YouTube, Twitch or any video link to Kodi from Chrome, Firefox, Edge, Android (Kore) or iPhone (Shortcut). Play, queue, choose a stream, use playlists, subtitles and downloads with SendToKodi.
+description: >-
+  Send YouTube, Twitch or any video link to Kodi from Chrome, Firefox, Edge, Android (Kore) or iPhone
+  (Shortcut). Play, queue, choose a stream, use playlists, subtitles and downloads with SendToKodi.
 ---
 
 # Usage
