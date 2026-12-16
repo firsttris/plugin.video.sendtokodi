@@ -16,3 +16,5 @@ coverage.xml
 htmlcov/
 # MkDocs build (mkdocs build)
 site/
+# Zensical build cache
+.cache/
