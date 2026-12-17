@@ -193,4 +193,7 @@ In Kodi: **Add-ons → Install from zip file**, then pick the ZIP.
 
 [Install in Kodi](installation.md){ .md-button .md-button--primary } [All features](overview.md){ .md-button } [Source on GitHub](https://github.com/firsttris/plugin.video.sendtokodi){ .md-button }
 
+<p class="showcase-note" markdown>Kodi on LibreELEC, CoreELEC or a Linux box? Give Claude Code or another coding agent SSH access
+and let it install the add-on following the [installation guide](installation.md).</p>
+
 </div>

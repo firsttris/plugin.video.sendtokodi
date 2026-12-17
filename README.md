@@ -27,6 +27,10 @@ keeps itself up to date.
 
 🖼️ **[Tour in pictures](https://firsttris.github.io/plugin.video.sendtokodi/)**: what SendToKodi does, from the link to the big screen
 
+🤖 **Let an agent set it up**: give Claude Code or another coding agent SSH access to your Kodi device, see [Quick start](#quick-start)
+
+<sub>Deutsch: SendToKodi ist ein Kodi-Add-on, das Links von YouTube, Twitch, Vimeo, SoundCloud und über 1000 weiteren Websites auf Kodi abspielt, gesendet vom Browser, Handy oder Skript. Add-on und [Dokumentation](https://firsttris.github.io/plugin.video.sendtokodi/) sind auf Englisch.</sub>
+
 </div>
 
 ## Why SendToKodi?
@@ -36,6 +40,10 @@ keeps itself up to date.
 You find a video on your laptop or phone and want to watch it on the TV. With SendToKodi you share the link to
 [Kodi](https://kodi.tv) and it plays there. No casting app, no screen mirroring, no server in between: Kodi fetches
 the video itself, so your phone can go to sleep.
+
+**For whom?** Anyone with Kodi 19 or newer on a TV, streaming box or PC (Android TV, Fire TV, LibreELEC, CoreELEC,
+Raspberry Pi, Windows, Linux, macOS) who finds videos on the laptop or phone and wants to watch them on the big
+screen; and anyone who wants Kodi to play web videos from scripts, playlists or Home Assistant.
 
 - **1000+ websites**: YouTube videos, playlists and channels, Twitch streams and VODs, Vimeo, SoundCloud, Bandcamp,
   Reddit, TikTok, public broadcasters' media libraries, direct links, and every other site
@@ -100,6 +108,10 @@ add-on updated automatically.
 3. Go to **Add-ons → Install from repository → SendToKodi Repository → Video add-ons** and install **SendToKodi**.
 4. To send links from other devices, turn on **Allow remote control via HTTP** in Kodi's
    *Settings → Services → Control*, then set up one of the [senders](#send-links-to-kodi).
+
+**From an agent:** for Kodi on LibreELEC, CoreELEC or a Linux box, give Claude Code or another coding agent SSH access
+to the device and say: "Install the SendToKodi add-on from its repository on my Kodi and turn on remote control via
+HTTP, following the [installation guide](https://firsttris.github.io/plugin.video.sendtokodi/installation.html)."
 
 On the first playback, the add-on downloads yt-dlp and, for YouTube, the Deno JavaScript runtime. Manual
 installation, updating and the first start: [Installation guide](https://firsttris.github.io/plugin.video.sendtokodi/installation.html).
@@ -209,7 +221,9 @@ checkout into Kodi's `addons` folder to run it. Setup, project structure, CI and
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. Before reporting a site that doesn't play, check it with yt-dlp
-outside Kodi; if it fails there, [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) are the right place.
+outside Kodi; if it fails there, [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) are the right place. Please run
+`pytest` before opening a pull request; setup and project structure are under
+[Development](https://firsttris.github.io/plugin.video.sendtokodi/development.html).
 
 ---
 
@@ -217,7 +231,7 @@ outside Kodi; if it fails there, [yt-dlp's issues](https://github.com/yt-dlp/yt-
 
 ⭐ **Like SendToKodi?** A [star on GitHub](https://github.com/firsttris/plugin.video.sendtokodi) helps others find it.
 
-[Report a bug](https://github.com/firsttris/plugin.video.sendtokodi/issues/new?template=bug_report.md) &nbsp;·&nbsp; [Request a feature](https://github.com/firsttris/plugin.video.sendtokodi/issues/new) &nbsp;·&nbsp; [Browser extension](https://github.com/firsttris/chrome.sendtokodi)
+[Report a bug](https://github.com/firsttris/plugin.video.sendtokodi/issues/new?template=bug_report.md) &nbsp;·&nbsp; [Request a feature](https://github.com/firsttris/plugin.video.sendtokodi/issues/new) &nbsp;·&nbsp; [Documentation](https://firsttris.github.io/plugin.video.sendtokodi/) &nbsp;·&nbsp; [Browser extension](https://github.com/firsttris/chrome.sendtokodi)
 
 <sub>License: <a href="LICENSE.md">MIT</a> · © Tristan Teufel and contributors<br>
 Kodi is a trademark of the XBMC Foundation. This project is not affiliated with the XBMC Foundation or yt-dlp.</sub>
