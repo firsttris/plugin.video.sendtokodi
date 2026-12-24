@@ -15,7 +15,7 @@ keeps itself up to date.
 [![Release](https://img.shields.io/github/v/release/firsttris/plugin.video.sendtokodi?label=Release&color=17b2e7)](https://github.com/firsttris/plugin.video.sendtokodi/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE.md)
 [![Docs](https://img.shields.io/badge/Docs-firsttris.github.io-17b2e7?logo=zensical&logoColor=white)](https://firsttris.github.io/plugin.video.sendtokodi/)
-[![Kodi 19+](https://img.shields.io/badge/Kodi-19%20%7C%2020%20%7C%2021-17B2E7?logo=kodi&logoColor=white)](https://kodi.tv)
+[![Kodi 20+](https://img.shields.io/badge/Kodi-20%20%7C%2021-17B2E7?logo=kodi&logoColor=white)](https://kodi.tv)
 [![Powered by yt-dlp](https://img.shields.io/badge/Powered%20by-yt--dlp-ff0000)](https://github.com/yt-dlp/yt-dlp)
 
 [Why?](#why-sendtokodi) •
@@ -41,7 +41,7 @@ You find a video on your laptop or phone and want to watch it on the TV. With Se
 [Kodi](https://kodi.tv) and it plays there. No casting app, no screen mirroring, no server in between: Kodi fetches
 the video itself, so your phone can go to sleep.
 
-**For whom?** Anyone with Kodi 19 or newer on a TV, streaming box or PC (Android TV, Fire TV, LibreELEC, CoreELEC,
+**For whom?** Anyone with Kodi 20 or newer on a TV, streaming box or PC (Android TV, Fire TV, LibreELEC, CoreELEC,
 Raspberry Pi, Windows, Linux, macOS) who finds videos on the laptop or phone and wants to watch them on the big
 screen; and anyone who wants Kodi to play web videos from scripts, playlists or Home Assistant.
 
@@ -96,7 +96,7 @@ The browser extension has its own repository and documentation:
 
 ## Quick start
 
-Requires **Kodi 19 or newer** on any platform: Windows, Linux, macOS, Android, Android TV, Fire TV, LibreELEC,
+Requires **Kodi 20 or newer** on any platform: Windows, Linux, macOS, Android, Android TV, Fire TV, LibreELEC,
 CoreELEC. The add-on is not in the official Kodi repository, so install the SendToKodi repository first; it keeps the
 add-on updated automatically.
 
@@ -161,7 +161,7 @@ its own to keep up with the websites.
 <details>
 <summary><b>Does it work on Android TV, Fire TV, Raspberry Pi?</b></summary>
 
-Yes, on every platform Kodi 19+ runs on. Only the YouTube JavaScript runtime needs a 64-bit system or QuickJS.
+Yes, on every platform Kodi 20+ runs on. Only the YouTube JavaScript runtime needs a 64-bit system or QuickJS.
 </details>
 
 <details>

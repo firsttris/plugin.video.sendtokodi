@@ -24,7 +24,8 @@ if [[ $GITHUB_REPOSITORY == "firsttris/plugin.video.sendtokodi" ]]; then
     git config --global user.email "github-actions[bot]@users.noreply.github.com"
     git add .
     git commit -m "CI Update for $VERSION"
-    git push --force --quiet "https://firsttris:$TOKEN@$REPO_URL" master
+    # No --force: a rejected push means the repository changed meanwhile, and that must not be overwritten.
+    git push --quiet "https://firsttris:$TOKEN@$REPO_URL" master
 else
     echo "Not in the main repo, build will not be published."
 fi

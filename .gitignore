@@ -18,3 +18,5 @@ htmlcov/
 site/
 # Zensical build cache
 .cache/
+.pytest_cache/
+.ruff_cache/

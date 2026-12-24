@@ -1,6 +1,6 @@
 ---
 description: >-
-  How to install the SendToKodi add-on in Kodi 19, 20 and 21 on Windows, Linux, macOS, Android, LibreELEC and
+  How to install the SendToKodi add-on in Kodi 20 and 21 on Windows, Linux, macOS, Android, LibreELEC and
   CoreELEC, with automatic updates from the SendToKodi repository.
 ---
 
@@ -12,8 +12,8 @@ it up to date automatically.
 
 ## Requirements
 
-- **Kodi 19 (Matrix) or newer**: Kodi 19, 20 (Nexus) and 21 (Omega) are supported. Older releases use Python 2 and
-  cannot run the add-on.
+- **Kodi 20 (Nexus) or newer**: Kodi 20 and 21 (Omega) are supported. Kodi 19 lacks functions the add-on needs to
+  describe a video to the player; older releases use Python 2.
 - **A platform yt-dlp runs on**: Windows, Linux, macOS, Android, LibreELEC and CoreELEC all work. On Android, Kodi's
   bundled Python runs yt-dlp as well.
 - **Internet access from the Kodi device**: the add-on downloads yt-dlp and, for YouTube, the Deno JavaScript runtime

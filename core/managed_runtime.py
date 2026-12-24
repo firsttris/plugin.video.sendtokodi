@@ -218,7 +218,7 @@ def resolve_latest_version(latest_release_api, load_state, save_state, force_ref
         record_failure(error_message, retry_after=retry_after)
         if cached_version:
             return cached_version
-        raise RuntimeError(error_message)
+        raise RuntimeError(error_message) from exc
     except Exception as exc:
         record_failure(str(exc))
         if cached_version:

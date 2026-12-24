@@ -18,6 +18,11 @@ cd ..
 zip -r "$RUNNER_TEMP/plugin.video.sendtokodi-$VERSION.zip" plugin.video.sendtokodi \
     -x "*.git*" \
        "*/__pycache__/*" \
+       "*/.pytest_cache/*" \
+       "*/.ruff_cache/*" \
+       "plugin.video.sendtokodi/ruff.toml" \
+       "plugin.video.sendtokodi/SendToKodi-OSX.shortcut" \
+       "plugin.video.sendtokodi/playlist-example.m3u" \
        "plugin.video.sendtokodi/tests/*" \
        "plugin.video.sendtokodi/docs/*" \
        "plugin.video.sendtokodi/mkdocs.yml" \

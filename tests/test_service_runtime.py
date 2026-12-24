@@ -74,7 +74,7 @@ def test_patch_strptime_survives_kodi_style_sub_interpreters(tmp_path):
     try:
         import _testcapi
 
-        _testcapi.run_in_subinterp
+        assert _testcapi.run_in_subinterp
     except (ImportError, AttributeError):
         import pytest
 

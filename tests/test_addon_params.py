@@ -295,7 +295,7 @@ def test_resolve_local_ytdlp_config_path_rejects_failed_copy():
             lambda _source, _destination: False,
             "special://profile/copy.conf",
         )
-        assert False, "Expected ValueError"
+        raise AssertionError("Expected ValueError")
     except ValueError as exc:
         assert "smb://nas/share/yt-dlp.conf" in str(exc)
 
@@ -345,7 +345,7 @@ def test_load_ytdlp_config_options_does_not_override_plugin_extract_flat(tmp_pat
 def test_load_ytdlp_config_options_rejects_missing_parser():
     try:
         load_ytdlp_config_options("/tmp/yt-dlp.conf", None)
-        assert False, "Expected ValueError"
+        raise AssertionError("Expected ValueError")
     except ValueError as exc:
         assert "unavailable" in str(exc)
 
