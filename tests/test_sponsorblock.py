@@ -489,3 +489,45 @@ def test_a_failing_resume_keeps_the_segments(service, monkeypatch):
     service.module.tick(player)
 
     assert player.skipper is not None
+
+
+def test_a_stream_that_cannot_seek_is_tracked_again_after_a_while(service):
+    from core import resume
+
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+    player.onPlayBackStopped()
+    _start(service, player)
+    for _check in range(service.module.RESUME_SEEK_CHECKS):
+        player.time += 5.0
+        service.module.tick(player)
+    player.onPlayBackStopped()
+
+    assert resume.get_position(PAGE) == 100.0
+
+
+def test_stopping_right_after_resuming_keeps_the_position(service):
+    from core import resume
+
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+    player.onPlayBackStopped()
+    _start(service, player)
+    player.onPlayBackStopped()
+
+    assert resume.get_position(PAGE) == 300.0
+
+
+def test_a_position_that_cannot_be_stored_does_not_break_the_service(service, monkeypatch):
+    from core import resume
+
+    def full_disk(*_args):
+        raise OSError('no space')
+
+    monkeypatch.setattr(resume, 'store_position', full_disk)
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+
+    player.onPlayBackStopped()
+
+    assert player.page_url is None

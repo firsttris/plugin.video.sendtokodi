@@ -108,3 +108,34 @@ def test_older_version_chosen_while_github_is_unavailable_stays_active(actions, 
     actions.update_runtimes_after_playback(0, lambda *_a: None)
 
     assert ytdlp_manager._read_installed_version() == "2026.09.01"
+
+
+def _choose_delete(actions, version):
+    actions.dialog.select = lambda _title, entries: next(
+        i for i, entry in enumerate(entries) if entry.startswith((version, "Delete"))
+    )
+
+
+def test_deleting_the_active_version_reports_the_one_used_instead(actions, ytdlp_installs, monkeypatch):
+    ytdlp_installs("2026.08.01")
+    ytdlp_installs("2026.09.01")
+    monkeypatch.setattr(ytdlp_manager, "list_available_versions", lambda **_k: ["2026.09.01", "2026.08.01"])
+    _choose_delete(actions, "2026.09.01")
+    messages = []
+
+    actions._open_select_version_dialog(
+        "ytdlp", 0, lambda _title, _message, operation: operation(), messages.append, messages.append, lambda *_a: None
+    )
+
+    assert messages == ["yt-dlp 2026.09.01 deleted; 2026.08.01 is now active"]
+
+
+def test_deleting_needs_a_confirmation(actions, ytdlp_installs, monkeypatch):
+    ytdlp_installs("2026.09.01")
+    monkeypatch.setattr(ytdlp_manager, "list_available_versions", lambda **_k: ["2026.09.01"])
+    _choose_delete(actions, "2026.09.01")
+    actions.dialog.yesno = lambda *_a: False
+
+    _open_version_dialog(actions)
+
+    assert ytdlp_manager._read_installed_version() == "2026.09.01"
