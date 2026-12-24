@@ -1,6 +1,7 @@
 import json
 import os
 import platform
+import re
 import urllib.parse
 
 from core.ytdlp_manager import normalize_source
@@ -42,6 +43,8 @@ REQUEST_YDL_OPTS = frozenset((
     'writesubtitles', 'writeautomaticsub', 'subtitleslangs', 'subtitlesformat',
     'youtube_include_dash_manifest', 'youtube_include_hls_manifest',
 ))
+
+_EXTRACTOR_NAME = re.compile(r'[A-Za-z0-9_]+')
 
 
 def _parse_ydl_opts_json(raw_value):
@@ -161,7 +164,19 @@ def resolve_playlist_item_title(video):
 def filter_request_ydl_opts(request_opts):
     """Split options from a plugin url into (allowed options, sorted rejected names)."""
     allowed = {key: value for key, value in request_opts.items() if key in REQUEST_YDL_OPTS}
-    return allowed, sorted(str(key) for key in request_opts if key not in REQUEST_YDL_OPTS)
+    rejected = [str(key) for key in request_opts if key not in REQUEST_YDL_OPTS]
+    extractor_args = allowed.get('extractor_args')
+    if extractor_args is not None:
+        extractor_args = extractor_args if isinstance(extractor_args, dict) else {}
+        # Names with other characters address helpers instead of sites. "youtube-ejs", for
+        # example, can load the JavaScript that yt-dlp runs from any repository.
+        allowed['extractor_args'] = {
+            name: value for name, value in extractor_args.items() if _EXTRACTOR_NAME.fullmatch(str(name))
+        }
+        rejected += [
+            'extractor_args.{}'.format(name) for name in extractor_args if name not in allowed['extractor_args']
+        ]
+    return allowed, sorted(rejected)
 
 
 def build_ydl_opts(parsed_params, additional_opts=None, deno_opts=None, on_rejected=None):

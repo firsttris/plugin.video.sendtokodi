@@ -42,3 +42,14 @@ def test_url_cannot_make_ytdlp_run_solver_scripts_of_another_repository(monkeypa
 
     assert [url for url in downloads if "attacker/evil" in url] == []
     assert code != "evil()"
+
+
+def test_only_site_names_are_allowed_in_extractor_args():
+    rejected = []
+    opts = build_ydl_opts(
+        {"ydlOpts": {"extractor_args": {"youtube": {"player_client": ["tv"]}, "youtubepot-x": {"a": ["b"]}}}},
+        on_rejected=rejected.extend,
+    )
+
+    assert opts["extractor_args"] == {"youtube": {"player_client": ["tv"]}}
+    assert rejected == ["extractor_args.youtubepot-x"]
