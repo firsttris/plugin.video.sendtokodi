@@ -4,7 +4,6 @@ import importlib
 import xbmc
 import xbmcaddon
 import xbmcgui
-import xbmcplugin
 
 from core.kodi_settings import get_setting
 from core.addon_params import (

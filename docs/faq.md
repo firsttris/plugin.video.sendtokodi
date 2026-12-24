@@ -36,7 +36,7 @@ between.
 
 ## Which Kodi versions and platforms are supported?
 
-Kodi 19 and newer, on every platform Kodi runs on: Windows, Linux, macOS, Android (including Android TV and Fire TV),
+Kodi 20 and newer, on every platform Kodi runs on: Windows, Linux, macOS, Android (including Android TV and Fire TV),
 LibreELEC and CoreELEC. The only restriction is the JavaScript runtime for YouTube: Deno needs a 64-bit system, so on a
 32-bit Raspberry Pi 2 or 3 you need [QuickJS](troubleshooting.md#armv7-devices-raspberry-pi-2-and-3-32-bit).
 

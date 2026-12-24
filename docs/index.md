@@ -12,7 +12,7 @@ hide:
 
 <div class="showcase-hero" markdown>
 
-<p class="showcase-kicker">Kodi add-on for Kodi 19, 20 and 21</p>
+<p class="showcase-kicker">Kodi add-on for Kodi 20 and 21</p>
 
 # The whole web. <span class="showcase-accent">On your Kodi.</span>
 

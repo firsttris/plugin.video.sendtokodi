@@ -12,7 +12,7 @@ without Kodi; `service.py` is the thin entry point Kodi runs.
 
 ## Setup
 
-Requirements: Python 3.8 or newer (Kodi 19 ships Python 3.8, newer Kodi releases newer versions; CI tests with 3.12)
+Requirements: Python 3.8 or newer (the oldest Python a Kodi 20 build ships; CI tests several versions from 3.8 on)
 and `pip`.
 
 ```bash
@@ -36,6 +36,9 @@ pytest
 and `htmlcov/index.html` to browse. `tests/conftest.py` provides stand-ins for the `xbmc`, `xbmcaddon`, `xbmcgui`,
 `xbmcplugin` and `xbmcvfs` modules, so the tests run on a normal Python. The tests cover parameter parsing, stream
 selection, the DASH builder, the runtime managers with their update policy, subtitles and the runtime actions.
+
+CI also runs `ruff check` for real errors (unused imports, undefined names, likely bugs) and Kodi's
+[add-on checker](https://github.com/xbmc/addon-check) on the built ZIP.
 
 Add a test for every change in `core`; CI refuses pull requests whose tests fail, and the coverage is reported to
 [Codecov](https://app.codecov.io/gh/firsttris/plugin.video.sendtokodi).

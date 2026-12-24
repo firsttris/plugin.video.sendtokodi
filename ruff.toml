@@ -1,0 +1,6 @@
+# Only rules that find real errors; formatting is left alone.
+target-version = "py38"
+line-length = 120
+
+[lint]
+select = ["E9", "F", "B", "PLE"]
