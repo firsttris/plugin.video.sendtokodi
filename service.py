@@ -10,6 +10,8 @@ import xbmcvfs
 from core import dash_builder, history
 
 from core.addon_params import (
+    build_download_format,
+    limit_playlist_opts,
     parse_cli_paramstring,
     parse_query_params,
     resolve_queue_request,
@@ -26,8 +28,11 @@ from core.addon_params import (
 from core.playback_settings import PlaybackEnvironment, resolve_playback_settings
 from core.runtime.playback import (
     create_list_item_from_video,
+    download_or_stream_result,
     download_result_with_progress,
     extract_result_with_progress,
+    FfmpegMissingError,
+    ffmpeg_available,
     play_playlist_result,
     resolve_downloaded_file_path,
 )
@@ -187,6 +192,18 @@ def _load_config_ytdlp_opts(handle, yt_dlp_module):
         return None
 
 
+def _apply_download_format(ydl_opts, settings):
+    """Download in the quality of the settings, unless the user chose a format."""
+    if ydl_opts.get('format'):
+        return
+    can_merge = ffmpeg_available(ydl_opts)
+    if not can_merge:
+        log("ffmpeg not found: downloads are limited to files that contain video and audio", xbmc.LOGWARNING)
+    ydl_opts['format'] = build_download_format(
+        settings.maxwidth, settings.strict_max_resolution, settings.avoided_video_codecs, can_merge
+    )
+
+
 def _apply_media_download_settings(handle, ydl_opts, force=False):
     media_download_settings = resolve_media_download_settings(handle, get_setting)
     if not media_download_settings['enabled'] and not force:
@@ -242,6 +259,8 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
             xbmc.LOGWARNING,
         ),
     )
+    settings = resolve_playback_settings(handle, get_setting)
+    ydl_opts = limit_playlist_opts(ydl_opts, url, settings.playlist_limit)
     if download_only:
         # An explicit download always targets the configured media download
         # folder, whether or not auto-download on play is enabled.
@@ -249,8 +268,9 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
         media_download_enabled = False
     else:
         media_download_enabled = _apply_media_download_settings(handle, ydl_opts)
+    if download_only or media_download_enabled:
+        _apply_download_format(ydl_opts, settings)
 
-    settings = resolve_playback_settings(handle, get_setting)
     dash_httpd_idle_timeout_seconds = resolve_dash_httpd_idle_timeout(handle, get_setting)
     dash_builder.DASH_HTTPD_IDLE_TIMEOUT_SECONDS = dash_httpd_idle_timeout_seconds
     log("DASH manifest refresh delay: {}s".format(dash_httpd_idle_timeout_seconds))
@@ -272,7 +292,7 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
                 _download_result(ydl, result, history_id, log)
                 return
             if media_download_enabled and 'entries' not in result:
-                result = download_result_with_progress(ydl, result)
+                result = download_or_stream_result(ydl, result, log)
         except Exception:
             handle_resolve_failure(handle, set_resolved_false=True)
             return
@@ -335,6 +355,10 @@ def _download_result(ydl, result, history_id, log):
         return
     try:
         result = download_result_with_progress(ydl, result)
+    except FfmpegMissingError as exc:
+        log(str(exc), xbmc.LOGERROR)
+        showErrorNotification("This video can only be downloaded with ffmpeg installed")
+        return
     except Exception as exc:
         log("Could not download: {}".format(exc), xbmc.LOGERROR)
         showErrorNotification("Could not download the video, check the log for more info")

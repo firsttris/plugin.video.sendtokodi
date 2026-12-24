@@ -699,3 +699,13 @@ def test_a_starting_entry_that_is_a_playlist_plays_its_first_video(monkeypatch):
     )
 
     assert playlist.items == ['resolved:v1']
+
+
+def test_separate_streams_are_streamed_when_ffmpeg_is_missing(monkeypatch):
+    playback = _load_playback_module(monkeypatch)
+    monkeypatch.setattr(playback, 'ffmpeg_available', lambda _opts: False)
+    result = {'title': 'Video', 'requested_formats': [{}, {}]}
+
+    with pytest.raises(playback.FfmpegMissingError):
+        playback.download_result_with_progress(_HookYdl(), result)
+    assert playback.download_or_stream_result(_HookYdl(), result, lambda *_args: None) is result

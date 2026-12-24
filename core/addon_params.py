@@ -1,6 +1,7 @@
 import json
 import os
 import platform
+import re
 import urllib.parse
 
 from core.ytdlp_manager import normalize_source
@@ -12,6 +13,7 @@ DEFAULT_DENO_VERSION = 'latest'
 DEFAULT_JS_RUNTIME_MODE = 'auto'
 DEFAULT_DASH_HTTPD_IDLE_TIMEOUT_SECONDS = 120
 DEFAULT_MAX_RESOLUTION = 1920
+DEFAULT_PLAYLIST_LIMIT = 200
 # -1 lifts the strict limit; the width is then only a preference.
 UNLIMITED_MAX_RESOLUTION = -1
 UNLIMITED_MAX_WIDTH = 7680
@@ -187,6 +189,40 @@ def build_ydl_opts(parsed_params, additional_opts=None, deno_opts=None, on_rejec
     if deno_opts:
         ydl_opts.update(deno_opts)
     return ydl_opts
+
+
+def limit_playlist_opts(ydl_opts, url, playlist_limit):
+    """Let yt-dlp list only the first playlist_limit entries of a playlist.
+
+    A url that names a video inside its playlist (v=...) is listed completely, since the
+    video can be anywhere in it. Playlist options set by the user are kept.
+    """
+    user_options = ('playlist_items', 'playliststart', 'playlistend')
+    if playlist_limit <= 0 or any(ydl_opts.get(name) is not None for name in user_options):
+        return ydl_opts
+    if 'v' in urllib.parse.parse_qs(urllib.parse.urlparse(url).query):
+        return ydl_opts
+    return dict(ydl_opts, playlistend=playlist_limit)
+
+
+def build_download_format(maxwidth, strict_max_resolution, avoided_video_codecs, can_merge):
+    """Return the yt-dlp format for a download that follows the stream settings.
+
+    Without ffmpeg yt-dlp cannot join separate video and audio, so files that contain
+    both are preferred. Each preference falls back to whatever the site offers; the
+    caller checks whether that result can be downloaded.
+    """
+    limits = '[width<=?{}]'.format(maxwidth) if strict_max_resolution else ''
+    codecs = ''.join('[vcodec!^=?{}]'.format(codec) for codec in avoided_video_codecs if re.fullmatch(r'[\w.-]+', codec))
+    best = ['bv*{0}+ba/b{0}', 'b{0}'][0 if can_merge else 1]
+    choices = []
+    for filters in (limits + codecs, limits, ''):
+        choice = best.format(filters)
+        if choice not in choices:
+            choices.append(choice)
+    if not can_merge:
+        choices.append('bv*+ba')
+    return '/'.join(choices)
 
 
 def resolve_ytdlp_config_location(handle, get_setting):
@@ -377,6 +413,23 @@ def resolve_avoided_video_codecs(handle, get_setting):
     if raw_value.lower() in ('', 'none'):
         return ()
     return tuple(entry.strip().lower() for entry in raw_value.split(',') if entry.strip())
+
+
+def _resolve_language_list(raw_value):
+    return tuple(entry.strip().lower() for entry in (raw_value or '').split(',') if entry.strip())
+
+
+def resolve_subtitle_languages(handle, get_setting):
+    """Return the subtitle languages to load; empty means all of them."""
+    return _resolve_language_list(get_setting(handle, "subtitle_languages"))
+
+
+def resolve_playlist_limit(handle, get_setting):
+    """Return the most playlist entries to queue; 0 means no limit."""
+    try:
+        return max(0, int(get_setting(handle, "playlist_limit")))
+    except (TypeError, ValueError):
+        return DEFAULT_PLAYLIST_LIMIT
 
 
 def resolve_max_resolution(handle, get_setting):

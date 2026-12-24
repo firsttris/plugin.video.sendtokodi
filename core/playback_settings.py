@@ -6,7 +6,12 @@ missing on the playlist path.
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Tuple
 
-from core.addon_params import resolve_avoided_video_codecs, resolve_max_resolution
+from core.addon_params import (
+    resolve_avoided_video_codecs,
+    resolve_max_resolution,
+    resolve_playlist_limit,
+    resolve_subtitle_languages,
+)
 
 
 @dataclass(frozen=True)
@@ -18,6 +23,10 @@ class PlaybackSettings:
     askstream: bool = False
     disable_opus_for_audio_only_hls_native: bool = False
     avoided_video_codecs: Tuple[str, ...] = ()
+    # Empty loads every subtitle language.
+    subtitle_languages: Tuple[str, ...] = ()
+    # Most playlist entries to queue; 0 means all.
+    playlist_limit: int = 0
 
 
 @dataclass(frozen=True)
@@ -44,4 +53,6 @@ def resolve_playback_settings(handle, get_setting):
         askstream=enabled('askstream'),
         disable_opus_for_audio_only_hls_native=enabled('audio_only_hls_disable_opus_native'),
         avoided_video_codecs=resolve_avoided_video_codecs(handle, get_setting),
+        subtitle_languages=resolve_subtitle_languages(handle, get_setting),
+        playlist_limit=resolve_playlist_limit(handle, get_setting),
     )

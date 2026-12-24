@@ -9,7 +9,9 @@ from core.playback_selection import (
     collect_subtitle_urls,
     encode_inputstream_headers,
     find_playlist_start_index,
+    filter_subtitle_languages,
     flatten_playlist_entries,
+    limit_playlist_entries,
     evaluate_raw_format_candidate,
     guess_manifest_type,
     normalize_dash_audio_streams,
@@ -2166,3 +2168,21 @@ def test_flatten_playlist_entries_expands_channel_tabs():
     tabs = [{"entries": [{"url": "v1"}, {"url": "v2"}]}, None, {"entries": iter([{"url": "s1"}])}, {"url": "x"}]
 
     assert [entry["url"] for entry in flatten_playlist_entries(tabs)] == ["v1", "v2", "s1", "x"]
+
+
+def test_filter_subtitle_languages():
+    subtitles = {"de": 1, "de-DE": 2, "den": 3, "en": 4}
+
+    assert filter_subtitle_languages(subtitles, ()) == subtitles
+    assert filter_subtitle_languages(subtitles, ("de",)) == {"de": 1, "de-DE": 2}
+    assert filter_subtitle_languages(None, ("de",)) == {}
+
+
+@pytest.mark.parametrize("start, limit, expected", [
+    (0, 0, ([0, 1, 2, 3, 4], 0)),
+    (1, 3, ([0, 1, 2], 1)),
+    (3, 3, ([3, 4], 0)),
+    (4, 5, ([0, 1, 2, 3, 4], 4)),
+])
+def test_limit_playlist_entries_keeps_the_start(start, limit, expected):
+    assert limit_playlist_entries([0, 1, 2, 3, 4], start, limit) == expected

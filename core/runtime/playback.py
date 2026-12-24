@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import importlib
 import os
 from concurrent.futures import ThreadPoolExecutor
 
@@ -14,8 +15,10 @@ from core.playback_selection import (
     collect_subtitle_entries,
     collect_subtitle_urls,
     encode_inputstream_headers,
+    filter_subtitle_languages,
     find_playlist_start_index,
     flatten_playlist_entries,
+    limit_playlist_entries,
     resolve_effective_headers,
     resolve_start_index,
     resolve_starting_entry,
@@ -278,7 +281,7 @@ def create_list_item_from_video(
     if result.get("thumbnail", None) is not None:
         list_item.setArt({"thumb": result["thumbnail"]})
 
-    subtitles = result.get("subtitles", {})
+    subtitles = filter_subtitle_languages(result.get("subtitles", {}), settings.subtitle_languages)
     if subtitles:
         list_item.setSubtitles(_resolve_subtitle_paths(subtitles, result.get("http_headers"), log))
 
@@ -393,7 +396,31 @@ def _make_download_progress_hook(progress):
     return hook
 
 
+class FfmpegMissingError(RuntimeError):
+    """Only separate video and audio files are offered, and ffmpeg is not there to join them."""
+
+
+def ffmpeg_available(ydl_opts):
+    if ydl_opts.get('ffmpeg_location'):
+        return True
+    try:
+        return bool(importlib.import_module("yt_dlp.postprocessor.ffmpeg").FFmpegMergerPP().available)
+    except Exception:
+        return False
+
+
+def download_or_stream_result(ydl, result, log):
+    """Download result; when only the missing ffmpeg prevents that, return it for streaming."""
+    try:
+        return download_result_with_progress(ydl, result)
+    except FfmpegMissingError as exc:
+        log("{}; streaming instead".format(exc), xbmc.LOGWARNING)
+        return result
+
+
 def download_result_with_progress(ydl, result):
+    if len(result.get("requested_formats") or []) > 1 and not ffmpeg_available(getattr(ydl, "params", None) or {}):
+        raise FfmpegMissingError("ffmpeg is needed to download separate video and audio streams")
     progress = xbmcgui.DialogProgressBG()
     progress.create("Downloading " + (result.get("title") or result.get("webpage_url") or ""))
     hook = _make_download_progress_hook(progress)
@@ -454,6 +481,7 @@ def play_playlist_result(
         return
 
     index_to_start_at = resolve_start_index(find_playlist_start_index(target_url, entries))
+    entries, index_to_start_at = limit_playlist_entries(entries, index_to_start_at, settings.playlist_limit)
     starting_entry, unresolved_entries = split_playlist_entries(entries, index_to_start_at)
 
     def extract_starting_entry(url):
@@ -468,7 +496,7 @@ def play_playlist_result(
                 nested_entries[0], lambda nested_url: extract_result_with_progress(ydl, nested_url)
             )
         if media_download_enabled:
-            entry = download_result_with_progress(ydl, entry)
+            entry = download_or_stream_result(ydl, entry, log)
         return entry
 
     def create_starting_item():

@@ -18,6 +18,28 @@
                     <default>special://profile/addon_data/plugin.video.sendtokodi/downloads</default>
                     <control type="edit" format="string"/>
                 </setting>
+                <setting type="integer" id="playlist_limit" label="33070">
+                    <level>1</level>
+                    <default>200</default>
+                    <constraints>
+                        <options>
+                            <option label="33071">50</option>
+                            <option label="33072">100</option>
+                            <option label="33073">200</option>
+                            <option label="33074">500</option>
+                            <option label="33075">0</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting type="string" id="subtitle_languages" label="33076">
+                    <level>1</level>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string"/>
+                </setting>
             </group>
         </category>
         <category id="deno" label="32060">

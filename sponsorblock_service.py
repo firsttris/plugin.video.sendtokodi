@@ -7,7 +7,9 @@ import xbmcgui
 from core import sponsorblock
 
 ADDON_ID = 'plugin.video.sendtokodi'
+# While segments are due, the position is checked often; otherwise the service only waits for a new playback.
 POLL_INTERVAL_SECONDS = 0.25
+IDLE_INTERVAL_SECONDS = 1.0
 
 
 def log(msg, level=xbmc.LOGINFO):
@@ -87,7 +89,7 @@ def skip_if_needed(player):
 def run():
     monitor = xbmc.Monitor()
     player = SponsorBlockPlayer()
-    while not monitor.waitForAbort(POLL_INTERVAL_SECONDS):
+    while not monitor.waitForAbort(IDLE_INTERVAL_SECONDS if player.skipper is None else POLL_INTERVAL_SECONDS):
         try:
             tick(player)
         except Exception as exc:

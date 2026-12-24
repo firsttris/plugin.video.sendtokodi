@@ -835,3 +835,29 @@ def test_quickjs_path_is_translated_and_must_be_a_file(tmp_path):
 
     assert resolve("special://home/qjs")["js_runtimes"] == {"quickjs": {"path": str(binary)}}
     assert resolve("special://home") == {}
+
+
+@pytest.mark.parametrize("url, opts, expected", [
+    ("https://x.invalid/list", {}, {"playlistend": 200}),
+    ("https://x.invalid/watch?v=a&list=b", {}, {}),
+    ("https://x.invalid/list", {"playlist_items": "5-"}, {"playlist_items": "5-"}),
+])
+def test_limit_playlist_opts(url, opts, expected):
+    from core.addon_params import limit_playlist_opts
+
+    assert limit_playlist_opts(opts, url, 200) == expected
+    assert limit_playlist_opts(opts, url, 0) == opts
+
+
+@pytest.mark.parametrize("strict, avoided, can_merge, expected", [
+    (True, ("av01",), True, (
+        "bv*[width<=?1920][vcodec!^=?av01]+ba/b[width<=?1920][vcodec!^=?av01]"
+        "/bv*[width<=?1920]+ba/b[width<=?1920]/bv*+ba/b"
+    )),
+    (True, (), False, "b[width<=?1920]/b/bv*+ba"),
+    (False, ("not a codec]",), True, "bv*+ba/b"),
+])
+def test_build_download_format(strict, avoided, can_merge, expected):
+    from core.addon_params import build_download_format
+
+    assert build_download_format(1920, strict, avoided, can_merge) == expected

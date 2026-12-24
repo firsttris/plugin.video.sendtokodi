@@ -33,7 +33,8 @@ from core.runtime_update_state import (
 )
 
 DENO_LATEST_SENTINEL = managed_runtime.LATEST_SENTINEL
-MAX_INSTALLED_VERSIONS = managed_runtime.MAX_INSTALLED_VERSIONS
+# Over 100 MB each, so only the active version and one to go back to.
+MAX_INSTALLED_VERSIONS = 2
 _RUNTIME_LABEL = "Deno"
 
 _LATEST_RELEASE_API = "https://api.github.com/repos/denoland/deno/releases/latest"
@@ -178,6 +179,7 @@ def _prune_old_versions(keep_version):
         _log,
         _warn,
         _RUNTIME_LABEL,
+        max_versions=MAX_INSTALLED_VERSIONS,
     )
 
 

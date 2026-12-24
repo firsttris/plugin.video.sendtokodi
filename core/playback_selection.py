@@ -141,6 +141,17 @@ def _is_non_subtitle_track(language_code, subtitle_list_entry):
     return ext in ('json', 'jsonl')
 
 
+def filter_subtitle_languages(subtitles, languages):
+    """Keep the subtitles in languages; "de" also matches "de-DE". No languages keeps all."""
+    if not languages:
+        return subtitles
+    return {
+        code: variants
+        for code, variants in (subtitles or {}).items()
+        if any(str(code).lower() == language or str(code).lower().startswith(language + '-') for language in languages)
+    }
+
+
 def collect_subtitle_entries(subtitles):
     subtitle_entries = []
     for language_code, subtitle_variants in (subtitles or {}).items():
@@ -648,6 +659,14 @@ def flatten_playlist_entries(entries):
         else:
             flat_entries.append(entry)
     return flat_entries
+
+
+def limit_playlist_entries(entries, start_index, limit):
+    """Return (entries, start index) with at most limit entries, always including the start."""
+    if limit <= 0 or len(entries) <= limit:
+        return entries, start_index
+    first = 0 if start_index < limit else start_index
+    return entries[first:first + limit], start_index - first
 
 
 def split_playlist_entries(entries, start_index):

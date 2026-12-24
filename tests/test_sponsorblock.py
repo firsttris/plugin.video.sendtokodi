@@ -193,7 +193,8 @@ def service(monkeypatch):
     }
 
     class FakeMonitor:
-        def waitForAbort(self, _seconds):
+        def waitForAbort(self, seconds):
+            state.setdefault('waits', []).append(seconds)
             return state['aborts'].pop(0) if state['aborts'] else True
 
     fakes = {
@@ -385,3 +386,11 @@ def test_service_loop_survives_a_failing_player_call(service, monkeypatch):
     service.module.run()
 
     assert service.state['aborts'] == []
+
+
+def test_service_waits_longer_while_nothing_can_be_skipped(service):
+    service.state['aborts'] = [False]
+
+    service.module.run()
+
+    assert service.state['waits'] == [service.module.IDLE_INTERVAL_SECONDS] * 2

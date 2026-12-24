@@ -76,7 +76,7 @@ runtimes.
 
 - **Where.** `special://profile/addon_data/plugin.video.sendtokodi/ytdlp/versions/<version>/` holds the extracted
   `yt_dlp` package of each installed version, `deno/versions/<version>/` the Deno binary. A version file next to them
-  (`ytdlp_version.txt`, `deno_version.txt`) names the active version. Up to three versions are kept per runtime, so going back after a bad release is one click
+  (`ytdlp_version.txt`, `deno_version.txt`) names the active version. Up to three yt-dlp and two Deno versions are kept, so going back after a bad release is one click
   in *Manage … version*. A version file `…_pinned_version.txt` records that choice, and automatic updates pause while
   that version is active.
 - **Sources.** Stable yt-dlp comes from the `yt-dlp.tar.gz` release assets of

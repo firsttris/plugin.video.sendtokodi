@@ -145,13 +145,15 @@ def delete_installed_version(
     return True
 
 
-def prune_old_versions(keep_version, installed_versions, runtime_dir, log_info, warn, runtime_label):
+def prune_old_versions(
+    keep_version, installed_versions, runtime_dir, log_info, warn, runtime_label, max_versions=MAX_INSTALLED_VERSIONS
+):
     versions_newest_first = sorted(
         installed_versions,
         key=lambda version: os.path.getmtime(runtime_dir(version)),
         reverse=True,
     )
-    for version in select_versions_to_prune(versions_newest_first, keep_version, MAX_INSTALLED_VERSIONS):
+    for version in select_versions_to_prune(versions_newest_first, keep_version, max_versions):
         try:
             shutil.rmtree(runtime_dir(version))
             log_info("Removed old {} version {}".format(runtime_label, version))

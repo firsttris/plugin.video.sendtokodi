@@ -256,3 +256,31 @@ msgstr ""
 msgctxt "#34020"
 msgid "Skipped SponsorBlock segment"
 msgstr ""
+
+msgctxt "#33070"
+msgid "Maximum number of playlist entries"
+msgstr ""
+
+msgctxt "#33071"
+msgid "50"
+msgstr ""
+
+msgctxt "#33072"
+msgid "100"
+msgstr ""
+
+msgctxt "#33073"
+msgid "200"
+msgstr ""
+
+msgctxt "#33074"
+msgid "500"
+msgstr ""
+
+msgctxt "#33075"
+msgid "All"
+msgstr ""
+
+msgctxt "#33076"
+msgid "Load only these subtitle languages (comma-separated, e.g. en,de; empty: all)"
+msgstr ""

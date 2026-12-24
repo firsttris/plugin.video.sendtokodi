@@ -124,7 +124,9 @@ downloaded again on every playback, since the subtitle URLs of most sites expire
 first and play the local file afterwards. This helps on slow or unstable connections, with streams that expire quickly,
 and when Kodi should keep a copy. A progress dialog shows the download. The target folder is **Media download path**,
 by default `special://profile/addon_data/plugin.video.sendtokodi/downloads`; any Kodi path works, including network
-shares. A playlist is not downloaded as a whole: each video is downloaded when its turn comes.
+shares. The download follows **Maximum resolution** and **Skip DASH video codecs**. Sites such as YouTube keep high
+qualities in separate video and audio files, which need `ffmpeg` to be joined. Most Kodi devices have none; then the
+best ready-made file is taken (on YouTube usually 360p), and a video without one is streamed instead. A playlist is not downloaded as a whole: each video is downloaded when its turn comes.
 
 ## Playlists and STRM files
 
