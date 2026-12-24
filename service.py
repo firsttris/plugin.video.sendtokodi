@@ -8,7 +8,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcplugin
 import xbmcvfs
-from core import dash_builder, history, resume
+from core import dash_builder, history, resume, sponsorblock
 
 from core.addon_params import (
     build_download_format,
@@ -38,6 +38,7 @@ from core.runtime.playback import (
     ffmpeg_available,
     play_playlist_result,
     publish_page_url,
+    publish_sponsorblock_video_id,
     resolve_downloaded_file_path,
 )
 from core.runtime.actions import (
@@ -491,6 +492,7 @@ def _play_downloaded_file(handle, entry):
     if entry.get('thumbnail'):
         list_item.setArt({"thumb": entry['thumbnail']})
     publish_page_url(entry['url'], list_item, log)
+    publish_sponsorblock_video_id(sponsorblock.youtube_video_id_from_url(entry['url']), list_item, log)
     xbmcplugin.setResolvedUrl(handle, True, listitem=list_item)
     _record_playback(handle, dict(entry, webpage_url=entry['url']))
     return True

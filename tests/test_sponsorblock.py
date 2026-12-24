@@ -443,7 +443,10 @@ def test_a_finished_or_barely_started_video_starts_over(service, seconds, finish
     player = service.module.SponsorBlockPlayer()
     _play_until(service, player, 300.0)
     player.onPlayBackStopped()
-    _play_until(service, player, seconds)
+    _start(service, player)
+    # Kodi reaches the resumed position first, then the user jumps.
+    for player.time in (300.0, seconds):
+        service.module.tick(player)
     getattr(player, finish)()
     player.seeks.clear()
 

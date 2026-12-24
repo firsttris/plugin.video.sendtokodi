@@ -7,6 +7,7 @@ playback and seeks over the segments.
 """
 import hashlib
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -35,6 +36,10 @@ CATEGORIES = (
     ('hook', False),
     ('filler', False),
     ('music_offtopic', False),
+)
+
+_YOUTUBE_VIDEO_URL = re.compile(
+    r'https?://(?:(?:www|m|music)\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})(?![\w-])'
 )
 
 
@@ -72,6 +77,12 @@ def resolve_youtube_video_id(result):
         return None
     video_id = result.get('id')
     return str(video_id) if video_id else None
+
+
+def youtube_video_id_from_url(url):
+    """Return the video id of a YouTube page url, or None."""
+    match = _YOUTUBE_VIDEO_URL.match(url or '')
+    return match.group(1) if match else None
 
 
 def normalize_playing_path(path):

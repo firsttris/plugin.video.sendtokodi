@@ -344,7 +344,10 @@ def _collect_playback_metadata(result, stream_kind):
 
 def _publish_sponsorblock_video(result, list_item, log):
     """Tell sponsorblock_service.py which YouTube video the item plays."""
-    video_id = sponsorblock.resolve_youtube_video_id(result)
+    publish_sponsorblock_video_id(sponsorblock.resolve_youtube_video_id(result), list_item, log)
+
+
+def publish_sponsorblock_video_id(video_id, list_item, log):
     if video_id is None:
         return
     _publish_to_service(

@@ -15,6 +15,10 @@ ADDON_ID = 'plugin.video.sendtokodi'
 POLL_INTERVAL_SECONDS = 0.25
 IDLE_INTERVAL_SECONDS = 1.0
 
+# Checks to wait for the seek of a resumed video.
+RESUME_SEEK_CHECKS = 20
+RESUME_SEEK_TOLERANCE_SECONDS = 10
+
 
 def log(msg, level=xbmc.LOGINFO):
     xbmc.log('%s: service: %s' % (ADDON_ID, msg), level)
@@ -30,6 +34,10 @@ class SponsorBlockPlayer(xbmc.Player):
         self.page_url = None
         self.position = 0.0
         self.total = 0.0
+        self.tracked_file = None
+        # Kodi seeks asynchronously: until the target is reached, times are still the old ones.
+        self.resume_target = None
+        self.resume_checks_left = 0
 
     def onAVStarted(self):
         # Every new item, also the next one of a playlist, is looked at again in the service loop.
@@ -51,6 +59,7 @@ class SponsorBlockPlayer(xbmc.Player):
 
     def finish_tracking(self):
         page_url, self.page_url = self.page_url, None
+        self.resume_target = None
         if page_url is None:
             return
         try:
@@ -103,8 +112,11 @@ def start_tracking(player):
     )
     if page_url is None:
         return
-    player.position = player.getTime()
-    player.total = player.getTotalTime()
+    position, total, playing_file = player.getTime(), player.getTotalTime(), player.getPlayingFile()
+    if player.started:
+        # The next item started meanwhile; it is looked at in the next round.
+        return
+    player.position, player.total, player.tracked_file = position, total, playing_file
     player.page_url = page_url
     position = resume.get_position(page_url)
     # Kodi may have resumed on its own already.
@@ -115,6 +127,8 @@ def start_tracking(player):
     log("Resuming at {:.0f}s".format(position))
     player.seekTime(position)
     player.position = position
+    player.resume_target = position
+    player.resume_checks_left = RESUME_SEEK_CHECKS
     xbmcgui.Dialog().notification(
         "SendToKodi",
         tr("Resuming at {}", resume.format_position(position)),
@@ -123,8 +137,22 @@ def start_tracking(player):
     )
 
 
+def is_resume_seek_pending(player):
+    if player.resume_target is None:
+        return False
+    player.resume_checks_left -= 1
+    # Some streams cannot seek, so do not wait forever.
+    if player.resume_checks_left > 0 and player.getTime() < player.resume_target - RESUME_SEEK_TOLERANCE_SECONDS:
+        return True
+    player.resume_target = None
+    return False
+
+
 def track_position(player):
     try:
+        if player.getPlayingFile() != player.tracked_file:
+            # The next item is opening already, before onAVStarted.
+            return
         position, total = player.getTime(), player.getTotalTime()
     except RuntimeError:
         # Playback ended; the last known position counts.
@@ -162,6 +190,8 @@ def run():
         except Exception as exc:
             # Kodi's player calls fail when playback stops in between; keep the service alive.
             log("Check failed: {}".format(exc), xbmc.LOGWARNING)
+    # Kodi quits, possibly while a video is playing.
+    player.finish_tracking()
 
 
 def tick(player):
@@ -177,6 +207,8 @@ def tick(player):
         if player.started:
             return
         player.skipper = skipper
+    if is_resume_seek_pending(player):
+        return
     if player.skipper is not None and player.isPlayingVideo():
         skip_if_needed(player)
     if player.page_url is not None:
