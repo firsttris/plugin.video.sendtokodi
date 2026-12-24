@@ -15,6 +15,7 @@ from core.playback_selection import (
     collect_subtitle_urls,
     encode_inputstream_headers,
     find_playlist_start_index,
+    flatten_playlist_entries,
     resolve_effective_headers,
     resolve_start_index,
     resolve_starting_entry,
@@ -29,6 +30,8 @@ from core.subtitle_support import build_subtitle_file_name
 
 _SUBTITLE_DOWNLOAD_TIMEOUT_SECONDS = 20
 _SUBTITLE_DOWNLOAD_MAX_WORKERS = 6
+# A playlist entry can be a playlist itself; follow that many levels to a video.
+_MAX_PLAYLIST_NESTING = 3
 
 _INPUTSTREAM_MIME_TYPES = {
     'hls': 'application/vnd.apple.mpegurl',
@@ -182,27 +185,19 @@ def _prompt_preferred_stream(result):
 
 def create_list_item_from_video(
     result,
-    ydl_opts,
-    usemanifest,
-    usedashbuilder,
-    maxwidth,
-    strict_max_resolution,
-    askstream,
-    disable_opus_for_audio_only_hls_native,
-    isa_supports,
-    youtube_dl_cls,
-    log,
-    show_error_notification,
-    avoided_video_codecs=(),
+    settings,
+    environment,
     playback_meta_sink=None,
 ):
+    log = environment.log
+
     def resolve_fresh_result():
         refresh_url = result.get("webpage_url") or result.get("original_url") or result.get("url")
         if refresh_url is None:
             return None
         try:
             # Re-resolve source metadata so DASH manifests can be rebuilt with fresh stream URLs.
-            refresh_ydl = youtube_dl_cls(ydl_opts)
+            refresh_ydl = environment.youtube_dl_cls(environment.ydl_opts)
             refresh_ydl.add_default_info_extractors()
             with refresh_ydl:
                 return refresh_ydl.extract_info(refresh_url, download=False)
@@ -212,34 +207,33 @@ def create_list_item_from_video(
 
     selection_result = dict(result)
     selection_result["resolve_fresh_result"] = resolve_fresh_result
-    preferred_stream = _prompt_preferred_stream(selection_result) if askstream else None
-    selected_source = select_playback_source(
-        selection_result,
-        usemanifest,
-        usedashbuilder,
-        maxwidth,
-        isa_supports,
-        dash_builder,
-        preferred_format_url=preferred_stream.get("url") if preferred_stream is not None else None,
-        preferred_format_id=preferred_stream.get("format_id") if preferred_stream is not None else None,
-        disable_opus_for_audio_only_hls_native=disable_opus_for_audio_only_hls_native,
-        strict_max_resolution=strict_max_resolution,
-        avoided_video_codecs=avoided_video_codecs,
-    )
+    preferred_stream = _prompt_preferred_stream(selection_result) if settings.askstream else None
+
+    def select_source(**preferences):
+        return select_playback_source(
+            selection_result,
+            settings.usemanifest,
+            settings.usedashbuilder,
+            settings.maxwidth,
+            environment.isa_supports,
+            dash_builder,
+            disable_opus_for_audio_only_hls_native=settings.disable_opus_for_audio_only_hls_native,
+            strict_max_resolution=settings.strict_max_resolution,
+            avoided_video_codecs=settings.avoided_video_codecs,
+            **preferences,
+        )
+
+    if preferred_stream is None:
+        selected_source = select_source()
+    else:
+        selected_source = select_source(
+            preferred_format_url=preferred_stream.get("url"),
+            preferred_format_id=preferred_stream.get("format_id"),
+        )
 
     if selected_source is None and preferred_stream is not None:
         log("Selected stream is not playable, falling back to automatic selection", xbmc.LOGWARNING)
-        selected_source = select_playback_source(
-            selection_result,
-            usemanifest,
-            usedashbuilder,
-            maxwidth,
-            isa_supports,
-            dash_builder,
-            disable_opus_for_audio_only_hls_native=disable_opus_for_audio_only_hls_native,
-            strict_max_resolution=strict_max_resolution,
-            avoided_video_codecs=avoided_video_codecs,
-        )
+        selected_source = select_source()
 
     if selected_source is not None:
         for message in selection_log_messages(selected_source):
@@ -256,7 +250,7 @@ def create_list_item_from_video(
 
     if url is None:
         msg = "No supported streams found"
-        show_error_notification(msg)
+        environment.show_error_notification(msg)
         raise Exception("Error: " + msg)
 
     downloaded_file_path = resolve_downloaded_file_path(result)
@@ -418,6 +412,18 @@ def download_result_with_progress(ydl, result):
         progress.close()
 
 
+def _playing_queue_position(playlist, plugin_item_url):
+    """Return the position of plugin_item_url when Kodi reached it as part of a longer playlist, else None."""
+    try:
+        position = playlist.getposition()
+        if playlist.size() > 1 and position >= 0 and playlist[position].getPath() == plugin_item_url:
+            return position
+    except Exception:
+        # Without a usable position the playlist is replaced, as for a playlist sent on its own.
+        pass
+    return None
+
+
 def play_playlist_result(
     result,
     target_url,
@@ -425,58 +431,72 @@ def play_playlist_result(
     plugin_url,
     paramstring,
     media_download_enabled,
-    ydl_opts,
-    usemanifest,
-    usedashbuilder,
-    maxwidth,
-    strict_max_resolution,
-    askstream,
-    disable_opus_for_audio_only_hls_native,
-    isa_supports,
-    youtube_dl_cls,
-    log,
-    show_error_notification,
+    settings,
+    environment,
     playback_meta_sink=None,
+    resolve_current_item=None,
 ):
-    playlist = xbmc.PlayList(1)
-    playlist.clear()
+    """Put the entries of a playlist result into Kodi's playlist and start playing.
 
-    entries = list(result.get("entries") or [])
+    A playlist url that waited in Kodi's playlist next to other items is expanded in
+    place: resolve_current_item(list_item) plays the starting entry as the current
+    item, and the entries after it are inserted behind it.
+    """
+    log = environment.log
+    playlist = xbmc.PlayList(1)
+
+    entries = flatten_playlist_entries(result.get("entries"))
     if not entries:
-        show_error_notification("Playlist contains no playable entries")
+        environment.show_error_notification("Playlist contains no playable entries")
         log("Playlist contains no playable entries", xbmc.LOGWARNING)
+        if resolve_current_item is not None:
+            resolve_current_item(None)
         return
 
     index_to_start_at = resolve_start_index(find_playlist_start_index(target_url, entries))
     starting_entry, unresolved_entries = split_playlist_entries(entries, index_to_start_at)
 
+    def extract_starting_entry(url):
+        # Same as a single video: progress while resolving, then the optional download.
+        entry = extract_result_with_progress(ydl, url)
+        for _level in range(_MAX_PLAYLIST_NESTING):
+            nested_entries = flatten_playlist_entries(entry.get("entries"))
+            if not nested_entries:
+                break
+            # The entry is a playlist itself (a channel's list of playlists): play its first video.
+            entry = resolve_starting_entry(
+                nested_entries[0], lambda nested_url: extract_result_with_progress(ydl, nested_url)
+            )
+        if media_download_enabled:
+            entry = download_result_with_progress(ydl, entry)
+        return entry
+
+    def create_starting_item():
+        return create_list_item_from_video(
+            resolve_starting_entry(starting_entry, extract_starting_entry),
+            settings,
+            environment,
+            playback_meta_sink=playback_meta_sink,
+        )
+
+    queue_position = None
+    if resolve_current_item is not None:
+        queue_position = _playing_queue_position(playlist, plugin_url + paramstring)
+    if queue_position is not None:
+        following_entries = queueable_playlist_entries(unresolved_entries[index_to_start_at:])
+        starting_item = create_starting_item()
+        for offset, video in enumerate(following_entries, start=1):
+            list_item = _create_list_item_from_flat_playlist_item(video, plugin_url, paramstring)
+            playlist.add(list_item.getPath(), list_item, queue_position + offset)
+        resolve_current_item(starting_item)
+        return
+
+    playlist.clear()
     for video in queueable_playlist_entries(unresolved_entries):
         list_item = _create_list_item_from_flat_playlist_item(video, plugin_url, paramstring)
         playlist.add(list_item.getPath(), list_item)
 
     index_to_start_at = resolve_playlist_insert_position(unresolved_entries, index_to_start_at)
-
-    def extract_starting_entry(url):
-        # Same as a single video: progress while resolving, then the optional download.
-        entry = extract_result_with_progress(ydl, url)
-        if media_download_enabled:
-            entry = download_result_with_progress(ydl, entry)
-        return entry
-
-    starting_item = create_list_item_from_video(
-        resolve_starting_entry(starting_entry, extract_starting_entry),
-        ydl_opts,
-        usemanifest,
-        usedashbuilder,
-        maxwidth,
-        strict_max_resolution,
-        askstream,
-        disable_opus_for_audio_only_hls_native,
-        isa_supports,
-        youtube_dl_cls,
-        log,
-        show_error_notification,
-        playback_meta_sink=playback_meta_sink,
-    )
+    starting_item = create_starting_item()
     playlist.add(starting_item.getPath(), starting_item, index_to_start_at)
     xbmc.executebuiltin("Playlist.PlayOffset(%s,%d)" % ("video", index_to_start_at))

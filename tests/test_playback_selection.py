@@ -1,5 +1,7 @@
 from urllib.parse import quote
 
+import pytest
+
 from core.playback_selection import (
     analyze_formats,
     append_headers_to_url,
@@ -7,6 +9,7 @@ from core.playback_selection import (
     collect_subtitle_urls,
     encode_inputstream_headers,
     find_playlist_start_index,
+    flatten_playlist_entries,
     evaluate_raw_format_candidate,
     guess_manifest_type,
     normalize_dash_audio_streams,
@@ -2086,3 +2089,80 @@ def test_select_playback_source_applies_avoided_codecs_when_resolution_is_not_st
     assert selected["source"] == "dash_manifest"
     assert "h264-720" in selected["url"]
     assert "av1-1080" not in selected["url"]
+
+
+def _dash_video(format_id, width, vcodec="avc1"):
+    return {
+        "format_id": format_id, "url": "https://v.invalid/" + format_id, "width": width,
+        "vcodec": vcodec, "acodec": "none", "container": "mp4_dash",
+    }
+
+
+class _RecordingDashBuilder:
+    def __init__(self):
+        self.first = None
+        self.refresh = None
+
+    class Manifest:
+        def __init__(self, _duration):
+            self.video_ids = []
+
+        def add_video_format(self, format_info):
+            self.video_ids.append(format_info["format_id"])
+
+        def add_audio_format(self, _format_info):
+            pass
+
+        def emit(self):
+            return self.video_ids
+
+    def start_httpd(self, manifest, refresh_manifest=None):
+        self.first = manifest
+        self.refresh = refresh_manifest
+        return "http://127.0.0.1/manifest.mpd"
+
+
+@pytest.mark.parametrize("strict, fresh, expected_first, expected_refresh", [
+    # Adaptive: the refreshed manifest offers all qualities again.
+    (False, ["low", "mid", "high"], ["low", "mid", "high"], ["low", "mid", "high"]),
+    (True, ["low", "mid", "high"], ["mid"], ["mid"]),
+    # The chosen format is gone: the limit still applies.
+    (True, ["low", "high"], ["mid"], ["low"]),
+])
+def test_dash_refresh_keeps_the_selection_rules(strict, fresh, expected_first, expected_refresh):
+    formats = {name: _dash_video(name, width) for name, width in (("low", 640), ("mid", 1280), ("high", 3840))}
+    builder = _RecordingDashBuilder()
+
+    select_playback_source(
+        {
+            "formats": list(formats.values()),
+            "resolve_fresh_result": lambda: {"formats": [formats[name] for name in fresh]},
+        },
+        False, True, 1920, lambda _stream: True, builder, strict_max_resolution=strict,
+    )
+
+    assert builder.first == expected_first
+    assert builder.refresh() == expected_refresh
+
+
+def test_pick_best_dash_video_format_takes_the_narrowest_when_all_exceed_the_limit():
+    formats = [_dash_video("a", 1280), _dash_video("b", 1920), _dash_video("c", 3840)]
+
+    assert pick_best_dash_video_format(formats, 854)["format_id"] == "a"
+
+
+def test_filtered_fallback_takes_the_narrowest_format():
+    formats = [
+        {"url": "https://v.invalid/{}.mp4".format(width), "width": width, "vcodec": "avc1", "acodec": "mp4a"}
+        for width in (1280, 1920, 3840)
+    ]
+
+    selected = select_playback_source({"formats": formats}, False, False, 854, lambda _stream: False)
+
+    assert selected["url"] == "https://v.invalid/1280.mp4"
+
+
+def test_flatten_playlist_entries_expands_channel_tabs():
+    tabs = [{"entries": [{"url": "v1"}, {"url": "v2"}]}, None, {"entries": iter([{"url": "s1"}])}, {"url": "x"}]
+
+    assert [entry["url"] for entry in flatten_playlist_entries(tabs)] == ["v1", "v2", "s1", "x"]

@@ -161,6 +161,17 @@ def _delete_runtime_version(runtime_name, selected_version, manager_module, show
     return True
 
 
+def _apply_version_pin(runtime_name, version, is_newest, manager_module, show_info_notification):
+    """Keep an older version chosen by hand; choosing the newest one resumes updates."""
+    if is_newest:
+        manager_module.unpin_version()
+        return
+    manager_module.pin_version(version)
+    show_info_notification(
+        "{} stays at {} until you update it".format(_runtime_label(runtime_name), version)
+    )
+
+
 def _choose_runtime_version(runtime_name, status, list_available_versions, run_with_progress, show_info_notification, show_error_notification, log):
     runtime_label = _runtime_label(runtime_name)
     # Show the yt-dlp release channel, so a channel switch is visible before its first download.
@@ -210,7 +221,7 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
     action_labels = [label for label, _action in action_options]
     action_values = [_action for _label, _action in action_options]
     if len(action_values) == 1:
-        return selected_version, action_values[0]
+        return selected_version, action_values[0], selected == 0
 
     action_index = xbmcgui.Dialog().select(
         "SendToKodi - {} action ({})".format(title_label, selected_version),
@@ -219,7 +230,7 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
     if action_index < 0:
         return None
 
-    return selected_version, action_values[action_index]
+    return selected_version, action_values[action_index], selected == 0
 
 
 def _show_system_ytdlp_status(manager_module, show_info_notification, show_error_notification):
@@ -272,9 +283,10 @@ def _open_select_version_dialog(runtime_name, handle, run_with_progress, show_in
     if selection is None:
         return
 
-    selected_version, action = selection
+    selected_version, action, is_newest = selection
+    changed = False
     if action == "install":
-        _install_runtime_version(
+        changed = _install_runtime_version(
             runtime_name,
             selected_version,
             manager_module,
@@ -284,7 +296,7 @@ def _open_select_version_dialog(runtime_name, handle, run_with_progress, show_in
             source=source,
         )
     elif action == "activate":
-        _activate_runtime_version(
+        changed = _activate_runtime_version(
             runtime_name,
             selected_version,
             manager_module,
@@ -301,6 +313,8 @@ def _open_select_version_dialog(runtime_name, handle, run_with_progress, show_in
             show_error_notification,
             source=source,
         )
+    if changed:
+        _apply_version_pin(runtime_name, selected_version, is_newest, manager_module, show_info_notification)
 
 
 def _update_runtime_now(runtime_name, handle, run_with_progress, show_info_notification, show_error_notification):
@@ -311,7 +325,7 @@ def _update_runtime_now(runtime_name, handle, run_with_progress, show_info_notif
     if _is_system_source(runtime_name, manager_module, settings):
         _show_system_ytdlp_status(manager_module, show_info_notification, show_error_notification)
         return
-    _install_runtime_version(
+    updated = _install_runtime_version(
         runtime_name,
         settings["version"],
         manager_module,
@@ -320,6 +334,8 @@ def _update_runtime_now(runtime_name, handle, run_with_progress, show_info_notif
         show_error_notification,
         source=settings.get("source"),
     )
+    if updated:
+        manager_module.unpin_version()
 
 
 def refresh_runtime_displays(handle, log):
@@ -476,6 +492,8 @@ def _update_ytdlp_after_playback(handle, log):
     source = settings["source"]
     if not settings["auto_update"] or not manager_module.is_managed_source(source):
         return
+    if manager_module.is_active_version_pinned():
+        return
 
     before = manager_module.get_runtime_status(settings["version"], source=source).get("installed_version")
     status = manager_module.ensure_ytdlp_ready(
@@ -495,7 +513,10 @@ def _update_deno_after_playback(handle, log):
     if not resolve_deno_settings(handle, get_setting)["auto_update"]:
         return
 
-    new_version = _runtime_module("deno").update_installed_runtime(show_progress=False)
+    manager_module = _runtime_module("deno")
+    if manager_module.is_active_version_pinned():
+        return
+    new_version = manager_module.update_installed_runtime(show_progress=False)
     if new_version:
         _set_installed_version_display("deno", new_version)
         log("Installed Deno {}; it is used from the next playback".format(new_version))

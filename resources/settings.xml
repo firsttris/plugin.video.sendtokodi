@@ -35,14 +35,22 @@
                     </constraints>
                     <control type="spinner" format="string"/>
                 </setting>
-                <setting type="string" id="quickjs_path" label="32063">
+                <setting type="path" id="quickjs_path" label="32063">
                     <level>1</level>
-                    <default>special://profile/addon_data/plugin.video.sendtokodi/downloads</default>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                        <writable>false</writable>
+                    </constraints>
                     <dependencies>
-                        <dependency type="visible" setting="js_runtime_mode">quickjs</dependency>
-                        <dependency type="enable" setting="js_runtime_mode">quickjs</dependency>
+                        <dependency type="visible">
+                            <or>
+                                <condition setting="js_runtime_mode" operator="is">quickjs</condition>
+                                <condition setting="js_runtime_mode" operator="is">auto</condition>
+                            </or>
+                        </dependency>
                     </dependencies>
-                    <control type="edit" format="string"/>
+                    <control type="button" format="file"/>
                 </setting>
                 <setting type="boolean" id="deno_autodownload" label="32023">
                     <level>0</level>

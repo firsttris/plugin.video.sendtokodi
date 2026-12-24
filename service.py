@@ -14,16 +14,16 @@ from core.addon_params import (
     parse_query_params,
     resolve_queue_request,
     resolve_plugin_invocation,
+    build_queue_item_url,
     build_ydl_opts,
     load_ytdlp_config_options,
     resolve_js_runtime_opts,
     resolve_local_ytdlp_config_path,
     resolve_media_download_settings,
     resolve_dash_httpd_idle_timeout,
-    resolve_avoided_video_codecs,
-    resolve_max_resolution,
     resolve_ytdlp_config_location,
 )
+from core.playback_settings import PlaybackEnvironment, resolve_playback_settings
 from core.runtime.playback import (
     create_list_item_from_video,
     download_result_with_progress,
@@ -137,7 +137,7 @@ def handle_queue_action(plugin_url, paramstring):
 
     playlist = xbmc.PlayList(1)
 
-    queue_url = plugin_url + "?" + request["url"]
+    queue_url = build_queue_item_url(plugin_url, request["url"], paramstring)
     queue_title = request["title"] or request["url"]
     list_item = xbmcgui.ListItem(path=queue_url, label=queue_title)
     list_item.getVideoInfoTag().setTitle(queue_title)
@@ -157,7 +157,9 @@ def _resolve_js_runtime_opts(handle):
             # An installed Deno is used right away; updates run after playback started.
             return get_ydl_opts(prefer_installed=True, **kwargs)
 
-        return resolve_js_runtime_opts(handle, get_setting, get_deno_ydl_opts)
+        return resolve_js_runtime_opts(
+            handle, get_setting, get_deno_ydl_opts, translate_path=xbmcvfs.translatePath
+        )
     except Exception as e:
         log("Failed to configure JavaScript runtime: {}".format(str(e)), xbmc.LOGWARNING)
         return {}
@@ -248,17 +250,17 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
     else:
         media_download_enabled = _apply_media_download_settings(handle, ydl_opts)
 
-    usemanifest = get_setting(handle, "usemanifest") == 'true'
-    usedashbuilder = get_setting(handle, "usedashbuilder") == 'true'
-    askstream = get_setting(handle, "askstream") == 'true'
-    disable_opus_for_audio_only_hls_native = (
-        get_setting(handle, "audio_only_hls_disable_opus_native") == 'true'
-    )
+    settings = resolve_playback_settings(handle, get_setting)
     dash_httpd_idle_timeout_seconds = resolve_dash_httpd_idle_timeout(handle, get_setting)
     dash_builder.DASH_HTTPD_IDLE_TIMEOUT_SECONDS = dash_httpd_idle_timeout_seconds
     log("DASH manifest refresh delay: {}s".format(dash_httpd_idle_timeout_seconds))
-    maxwidth, strict_max_resolution = resolve_max_resolution(handle, get_setting)
-    avoided_video_codecs = resolve_avoided_video_codecs(handle, get_setting)
+    environment = PlaybackEnvironment(
+        ydl_opts=ydl_opts,
+        isa_supports=isa_supports,
+        youtube_dl_cls=YoutubeDL,
+        log=log,
+        show_error_notification=showErrorNotification,
+    )
 
     ydl = YoutubeDL(ydl_opts)
     ydl.add_default_info_extractors()
@@ -281,6 +283,9 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
         playback_meta.clear()
         playback_meta.update(meta)
 
+    def resolve_current_item(list_item):
+        xbmcplugin.setResolvedUrl(handle, list_item is not None, listitem=list_item or xbmcgui.ListItem())
+
     if 'entries' in result:
         try:
             play_playlist_result(
@@ -290,40 +295,19 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
                 plugin_url,
                 paramstring,
                 media_download_enabled,
-                ydl_opts,
-                usemanifest,
-                usedashbuilder,
-                maxwidth,
-                strict_max_resolution,
-                askstream,
-                disable_opus_for_audio_only_hls_native,
-                isa_supports,
-                YoutubeDL,
-                log,
-                showErrorNotification,
+                settings,
+                environment,
                 playback_meta_sink=capture_playback_meta,
+                resolve_current_item=resolve_current_item,
             )
         except Exception:
-            handle_resolve_failure(handle)
+            handle_resolve_failure(handle, set_resolved_false=True)
             return
         _record_playback(playback_meta)
     else:
         try:
             list_item = create_list_item_from_video(
-                result,
-                ydl_opts,
-                usemanifest,
-                usedashbuilder,
-                maxwidth,
-                strict_max_resolution,
-                askstream,
-                disable_opus_for_audio_only_hls_native,
-                isa_supports,
-                YoutubeDL,
-                log,
-                showErrorNotification,
-                avoided_video_codecs=avoided_video_codecs,
-                playback_meta_sink=capture_playback_meta,
+                result, settings, environment, playback_meta_sink=capture_playback_meta
             )
             xbmcplugin.setResolvedUrl(handle, True, listitem=list_item)
         except Exception:

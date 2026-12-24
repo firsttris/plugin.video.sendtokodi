@@ -130,6 +130,14 @@ def resolve_queue_request(paramstring):
     }
 
 
+def build_queue_item_url(plugin_url, target_url, paramstring):
+    """Return the plugin url of a queued item; yt-dlp options of the request stay attached."""
+    parsed_query = parse_query_params(paramstring)
+    if parsed_query.get(YT_DLP_OPTIONS_QUERY_PARAM) or parsed_query.get(LEGACY_YDL_OPTS_QUERY_PARAM):
+        return build_flat_playlist_item_url(plugin_url, target_url, paramstring)
+    return plugin_url + "?" + target_url
+
+
 def build_flat_playlist_item_url(plugin_url, video_url, paramstring):
     parsed_query = parse_query_params(paramstring)
     if parsed_query.get('url', [None])[0]:
@@ -244,11 +252,14 @@ def resolve_js_runtime_mode(handle, get_setting):
 def resolve_quickjs_opts(
     handle,
     get_setting,
-    path_exists=os.path.exists,
+    path_exists=os.path.isfile,
     is_executable=os.access,
     access_flag=os.X_OK,
+    translate_path=lambda path: path,
 ):
     quickjs_path = (get_setting(handle, 'quickjs_path') or '').strip()
+    if quickjs_path:
+        quickjs_path = translate_path(quickjs_path)
     if not quickjs_path:
         return {}
     if not path_exists(quickjs_path):
@@ -267,9 +278,10 @@ def resolve_js_runtime_opts(
     get_setting,
     get_deno_ydl_opts,
     get_machine=platform.machine,
-    path_exists=os.path.exists,
+    path_exists=os.path.isfile,
     is_executable=os.access,
     access_flag=os.X_OK,
+    translate_path=lambda path: path,
 ):
     runtime_mode = resolve_js_runtime_mode(handle, get_setting)
 
@@ -285,6 +297,7 @@ def resolve_js_runtime_opts(
         path_exists=path_exists,
         is_executable=is_executable,
         access_flag=access_flag,
+        translate_path=translate_path,
     )
 
     if runtime_mode == 'quickjs':

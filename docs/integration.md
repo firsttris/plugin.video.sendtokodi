@@ -118,7 +118,8 @@ instead of playing. From inside Kodi or another add-on, `RunPlugin` does the sam
 xbmc.executebuiltin("RunPlugin(plugin://plugin.video.sendtokodi/?action=queue&url=<urlencoded_stream_url>&title=<urlencoded_title>)")
 ```
 
-The queued entry is resolved when it is reached, so queuing is instant and a site that fails to resolve only affects
+`yt-dlp-options` can be added as for a playback request and applies when the entry is played. The queued entry is
+resolved when it is reached, so queuing is instant and a site that fails to resolve only affects
 its own entry.
 
 ## Playlists and STRM files
