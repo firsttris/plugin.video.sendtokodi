@@ -8,8 +8,9 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from core import dash_builder, sponsorblock
+from core import dash_builder, resume, sponsorblock
 from core.addon_params import build_flat_playlist_item_url, resolve_playlist_item_title
+from core.localization import tr
 from core.playback_selection import (
     append_headers_to_url,
     collect_subtitle_entries,
@@ -179,8 +180,8 @@ def _prompt_preferred_stream(result):
     if not entries:
         return None
 
-    labels = ["Automatic selection"] + [entry["label"] for entry in entries]
-    selected_index = xbmcgui.Dialog().select("Select stream", labels)
+    labels = [tr("Automatic selection")] + [entry["label"] for entry in entries]
+    selected_index = xbmcgui.Dialog().select(tr("Select stream"), labels)
     if selected_index <= 0:
         return None
     return entries[selected_index - 1]
@@ -253,7 +254,7 @@ def create_list_item_from_video(
 
     if url is None:
         msg = "No supported streams found"
-        environment.show_error_notification(msg)
+        # The entry point reports it to the user.
         raise Exception("Error: " + msg)
 
     downloaded_file_path = resolve_downloaded_file_path(result)
@@ -316,7 +317,13 @@ def create_list_item_from_video(
         playback_meta_sink(_collect_playback_metadata(result, stream_kind))
 
     _publish_sponsorblock_video(result, list_item, log)
+    if not result.get('is_live'):
+        publish_page_url(_page_url(result), list_item, log)
     return list_item
+
+
+def _page_url(result):
+    return result.get('webpage_url') or result.get('original_url') or result.get('url')
 
 
 def _collect_playback_metadata(result, stream_kind):
@@ -326,7 +333,7 @@ def _collect_playback_metadata(result, stream_kind):
     re-resolves the page url with yt-dlp.
     """
     return {
-        'webpage_url': result.get('webpage_url') or result.get('original_url') or result.get('url'),
+        'webpage_url': _page_url(result),
         'title': result.get('title'),
         'thumbnail': result.get('thumbnail'),
         'extractor': result.get('extractor'),
@@ -340,15 +347,27 @@ def _publish_sponsorblock_video(result, list_item, log):
     video_id = sponsorblock.resolve_youtube_video_id(result)
     if video_id is None:
         return
-    list_item.setProperty(sponsorblock.VIDEO_ID_PROPERTY, video_id)
+    _publish_to_service(
+        list_item, sponsorblock.VIDEO_ID_PROPERTY, sponsorblock.PLAYBACK_PROPERTY, video_id, log
+    )
+
+
+def publish_page_url(page_url, list_item, log):
+    """Tell the service which page the item plays, so it can resume it."""
+    if page_url:
+        _publish_to_service(list_item, resume.PAGE_URL_PROPERTY, resume.PLAYBACK_PROPERTY, page_url, log)
+
+
+def _publish_to_service(list_item, item_property, window_property, value, log):
+    list_item.setProperty(item_property, value)
     # Not every Kodi version hands ListItem properties to the playing item, so the path is published too.
     try:
         xbmcgui.Window(10000).setProperty(
-            sponsorblock.PLAYBACK_PROPERTY,
-            sponsorblock.encode_playback(list_item.getPath(), video_id),
+            window_property,
+            sponsorblock.encode_playback(list_item.getPath(), value),
         )
     except Exception as exc:
-        log("Could not publish the video for SponsorBlock: {}".format(exc), xbmc.LOGWARNING)
+        log("Could not publish {}: {}".format(window_property, exc), xbmc.LOGWARNING)
 
 
 def _create_list_item_from_flat_playlist_item(video, plugin_url, paramstring):
@@ -363,7 +382,7 @@ def _create_list_item_from_flat_playlist_item(video, plugin_url, paramstring):
 
 def extract_result_with_progress(ydl, target_url):
     progress = xbmcgui.DialogProgressBG()
-    progress.create("Resolving " + target_url)
+    progress.create(tr("Resolving {}", target_url))
     try:
         return ydl.extract_info(target_url, download=False)
     finally:
@@ -422,7 +441,7 @@ def download_result_with_progress(ydl, result):
     if len(result.get("requested_formats") or []) > 1 and not ffmpeg_available(getattr(ydl, "params", None) or {}):
         raise FfmpegMissingError("ffmpeg is needed to download separate video and audio streams")
     progress = xbmcgui.DialogProgressBG()
-    progress.create("Downloading " + (result.get("title") or result.get("webpage_url") or ""))
+    progress.create(tr("Downloading {}", result.get("title") or result.get("webpage_url") or ""))
     hook = _make_download_progress_hook(progress)
     add_progress_hook = getattr(ydl, "add_progress_hook", None)
     if add_progress_hook is not None:
@@ -474,7 +493,7 @@ def play_playlist_result(
 
     entries = flatten_playlist_entries(result.get("entries"))
     if not entries:
-        environment.show_error_notification("Playlist contains no playable entries")
+        environment.show_error_notification(tr("Playlist contains no playable entries"))
         log("Playlist contains no playable entries", xbmc.LOGWARNING)
         if resolve_current_item is not None:
             resolve_current_item(None)

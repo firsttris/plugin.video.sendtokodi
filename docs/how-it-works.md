@@ -181,6 +181,12 @@ add-on, picks it up when playback starts, asks the [SponsorBlock API](https://wi
 segments (by hash prefix, so the server does not learn the video), and seeks over each segment once while the video
 plays. A failing API only costs the skipping, never the playback.
 
+## Resuming
+
+The same service remembers where a video stopped. Together with the stream, the add-on publishes the page URL; the
+service follows the playback time and stores it in `positions.json` in the add-on's data folder (the 100 newest). When
+the same page plays again, it seeks there, unless Kodi already resumed by itself.
+
 ## Files on disk
 
 Everything the add-on writes lives in Kodi's profile folder, so it survives add-on updates and goes away with

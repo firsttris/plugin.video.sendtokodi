@@ -1,0 +1,622 @@
+# Kodi Media Center language file
+# Addon Name: sendtokodi
+# Addon id: plugin.video.sendtokodi
+# Addon Provider: firsttris, nullket
+msgid ""
+msgstr ""
+"Project-Id-Version: Kodi Addons\n"
+"Report-Msgid-Bugs-To: translations@kodi.tv\n"
+"POT-Creation-Date: 2021-12-29 13:00+0000\n"
+"PO-Revision-Date: 2021-12-29 13:00+0000\n"
+"Last-Translator: nullket\n"
+"Language-Team: German\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#32000"
+msgid "General"
+msgstr "Allgemein"
+
+msgctxt "#32060"
+msgid "JavaScript Runtime"
+msgstr "JavaScript-Laufzeit"
+
+msgctxt "#32061"
+msgid "yt-dlp"
+msgstr "yt-dlp"
+
+msgctxt "#32023"
+msgid "Auto-update Deno JavaScript runtime"
+msgstr "Deno automatisch aktualisieren"
+
+msgctxt "#32025"
+msgid "Manage Deno version"
+msgstr "Deno-Version verwalten"
+
+msgctxt "#32026"
+msgid "Installed Deno version"
+msgstr "Installierte Deno-Version"
+
+msgctxt "#32028"
+msgid "Update Deno now"
+msgstr "Deno jetzt aktualisieren"
+
+msgctxt "#32063"
+msgid "QuickJS binary path"
+msgstr "Pfad zum QuickJS-Programm"
+
+msgctxt "#32064"
+msgid "JavaScript runtime mode"
+msgstr "JavaScript-Laufzeit"
+
+msgctxt "#32065"
+msgid "Auto"
+msgstr "Automatisch"
+
+msgctxt "#32066"
+msgid "Deno"
+msgstr "Deno"
+
+msgctxt "#32067"
+msgid "QuickJS"
+msgstr "QuickJS"
+
+msgctxt "#32068"
+msgid "Disabled"
+msgstr "Aus"
+
+msgctxt "#32051"
+msgid "Auto-update yt-dlp"
+msgstr "yt-dlp automatisch aktualisieren"
+
+msgctxt "#32052"
+msgid "Manage yt-dlp version"
+msgstr "yt-dlp-Version verwalten"
+
+msgctxt "#32055"
+msgid "Installed yt-dlp version"
+msgstr "Installierte yt-dlp-Version"
+
+msgctxt "#32056"
+msgid "Update yt-dlp now"
+msgstr "yt-dlp jetzt aktualisieren"
+
+msgctxt "#32059"
+msgid "yt-dlp config file"
+msgstr "yt-dlp-Konfigurationsdatei"
+
+msgctxt "#32040"
+msgid "Auto-download resolved media before playback"
+msgstr "Medien vor der Wiedergabe herunterladen"
+
+msgctxt "#32041"
+msgid "Media download path"
+msgstr "Download-Ordner"
+
+msgctxt "#33000"
+msgid "Adaptive"
+msgstr "Adaptiv"
+
+msgctxt "#33010"
+msgid "Check if my kodi supports adaptive streaming"
+msgstr "Prüfen, ob mein Kodi adaptives Streaming kann"
+
+msgctxt "#33050"
+msgid "Enable legacy Python embed workarounds (advanced)"
+msgstr "Umgehungen für altes Kodi-Python (Experten)"
+
+msgctxt "#33060"
+msgid "Skip DASH video codecs (comma-separated prefixes, e.g. av01)"
+msgstr "DASH-Videocodecs überspringen (Präfixe mit Komma, z. B. av01)"
+
+msgctxt "#33011"
+msgid "Use original manifest (experimental)"
+msgstr "Original-Manifest verwenden (experimentell)"
+
+msgctxt "#33020"
+msgid "Use DASH manifest builder (experimental)"
+msgstr "DASH-Manifest selbst erstellen (experimentell)"
+
+msgctxt "#33040"
+msgid "DASH manifest refresh delay (seconds)"
+msgstr "DASH-Manifest erneuern nach (Sekunden)"
+
+msgctxt "#33045"
+msgid "Ask which stream to play"
+msgstr "Vor der Wiedergabe nach dem Stream fragen"
+
+msgctxt "#33046"
+msgid "Audio-only HLS: disable Opus for native m3u streams"
+msgstr "Reines Audio-HLS: Opus bei nativen m3u-Streams meiden"
+
+msgctxt "#33030"
+msgid "Maximum resolution"
+msgstr "Maximale Auflösung"
+
+msgctxt "#33047"
+msgid "Adaptive (auto quality)"
+msgstr "Adaptiv (automatische Qualität)"
+
+msgctxt "#33031"
+msgid "7680x4320 (8k)"
+msgstr "7680x4320 (8k)"
+
+msgctxt "#33032"
+msgid "3840x2160 (4k)"
+msgstr "3840x2160 (4k)"
+
+msgctxt "#33033"
+msgid "2560x1440 (2k)"
+msgstr "2560x1440 (2k)"
+
+msgctxt "#33034"
+msgid "1920x1080 (FHD)"
+msgstr "1920x1080 (FHD)"
+
+msgctxt "#33035"
+msgid "1280x720 (HD)"
+msgstr "1280x720 (HD)"
+
+msgctxt "#33036"
+msgid "854x480 (SD)"
+msgstr "854x480 (SD)"
+
+
+msgctxt "#32069"
+msgid "yt-dlp release channel"
+msgstr "yt-dlp-Kanal"
+
+msgctxt "#32070"
+msgid "Stable (latest release)"
+msgstr "Stabil (letzte Veröffentlichung)"
+
+msgctxt "#32071"
+msgid "Nightly (master builds)"
+msgstr "Nightly (tägliche Builds)"
+
+msgctxt "#32072"
+msgid "System (already importable, not downloaded)"
+msgstr "System (bereits installiert, kein Download)"
+
+msgctxt "#34000"
+msgid "SponsorBlock"
+msgstr "SponsorBlock"
+
+msgctxt "#34001"
+msgid "Skip SponsorBlock segments in YouTube videos"
+msgstr "SponsorBlock-Abschnitte in YouTube-Videos überspringen"
+
+msgctxt "#34002"
+msgid "Show a notification when a segment is skipped"
+msgstr "Beim Überspringen eine Meldung zeigen"
+
+msgctxt "#34003"
+msgid "Skip sponsors"
+msgstr "Werbung (Sponsoren) überspringen"
+
+msgctxt "#34004"
+msgid "Skip unpaid/self promotion"
+msgstr "Eigenwerbung überspringen"
+
+msgctxt "#34005"
+msgid "Skip interaction reminders (subscribe)"
+msgstr "Aufrufe zum Abonnieren überspringen"
+
+msgctxt "#34006"
+msgid "Skip intermissions/intro animations"
+msgstr "Intros und Pausen überspringen"
+
+msgctxt "#34007"
+msgid "Skip endcards/credits"
+msgstr "Abspann überspringen"
+
+msgctxt "#34008"
+msgid "Skip previews/recaps"
+msgstr "Vorschauen und Rückblicke überspringen"
+
+msgctxt "#34009"
+msgid "Skip hooks/greetings"
+msgstr "Aufhänger und Begrüßungen überspringen"
+
+msgctxt "#34010"
+msgid "Skip filler tangents"
+msgstr "Abschweifungen überspringen"
+
+msgctxt "#34011"
+msgid "Skip non-music sections in music videos"
+msgstr "Teile ohne Musik in Musikvideos überspringen"
+
+msgctxt "#34012"
+msgid "SponsorBlock server"
+msgstr "SponsorBlock-Server"
+
+msgctxt "#34020"
+msgid "Skipped SponsorBlock segment"
+msgstr "SponsorBlock-Abschnitt übersprungen"
+
+msgctxt "#33070"
+msgid "Maximum number of playlist entries"
+msgstr "Höchstzahl der Playlist-Einträge"
+
+msgctxt "#33071"
+msgid "50"
+msgstr "50"
+
+msgctxt "#33072"
+msgid "100"
+msgstr "100"
+
+msgctxt "#33073"
+msgid "200"
+msgstr "200"
+
+msgctxt "#33074"
+msgid "500"
+msgstr "500"
+
+msgctxt "#33075"
+msgid "All"
+msgstr "Alle"
+
+msgctxt "#33076"
+msgid "Load only these subtitle languages (comma-separated, e.g. en,de; empty: all)"
+msgstr "Nur diese Untertitelsprachen laden (mit Komma, z. B. de,en; leer: alle)"
+
+msgctxt "#32080"
+msgid "Keep a playback history"
+msgstr "Wiedergabeverlauf führen"
+
+msgctxt "#32081"
+msgid "Continue videos where they were stopped"
+msgstr "Videos an der letzten Stelle fortsetzen"
+
+msgctxt "#35000"
+msgid "Could not resolve the url, check the log for more info"
+msgstr "Link konnte nicht aufgelöst werden, Details stehen im Log"
+
+msgctxt "#35001"
+msgid "YouTube needs a JavaScript runtime, see the add-on settings"
+msgstr "YouTube braucht eine JavaScript-Laufzeit, siehe Add-on-Einstellungen"
+
+msgctxt "#35002"
+msgid "No supported streams found"
+msgstr "Kein abspielbarer Stream gefunden"
+
+msgctxt "#35003"
+msgid "This site or link is not supported by yt-dlp"
+msgstr "Diese Seite oder dieser Link wird von yt-dlp nicht unterstützt"
+
+msgctxt "#35004"
+msgid "The site asks for a bot check: update yt-dlp or add cookies"
+msgstr "Die Seite verlangt eine Bot-Prüfung: yt-dlp aktualisieren oder Cookies hinterlegen"
+
+msgctxt "#35005"
+msgid "This video is private"
+msgstr "Dieses Video ist privat"
+
+msgctxt "#35006"
+msgid "This video is for members only"
+msgstr "Dieses Video ist nur für Mitglieder"
+
+msgctxt "#35007"
+msgid "Age-restricted: the site needs a login"
+msgstr "Altersbeschränkt: Die Seite verlangt eine Anmeldung"
+
+msgctxt "#35008"
+msgid "Not available in your country"
+msgstr "In deinem Land nicht verfügbar"
+
+msgctxt "#35009"
+msgid "The site needs a login"
+msgstr "Die Seite verlangt eine Anmeldung"
+
+msgctxt "#35010"
+msgid "This stream is not live right now"
+msgstr "Dieser Stream ist gerade nicht live"
+
+msgctxt "#35011"
+msgid "This video is not available"
+msgstr "Dieses Video ist nicht verfügbar"
+
+msgctxt "#35012"
+msgid "Too many requests: the site blocks for a while"
+msgstr "Zu viele Anfragen: Die Seite sperrt vorübergehend"
+
+msgctxt "#35013"
+msgid "No connection to the site, check the network"
+msgstr "Keine Verbindung zur Seite, bitte Netzwerk prüfen"
+
+msgctxt "#35014"
+msgid "yt-dlp cannot read this site right now, an update may help"
+msgstr "yt-dlp kann diese Seite gerade nicht lesen, ein Update hilft oft"
+
+msgctxt "#35020"
+msgid "Added to queue: {}"
+msgstr "Zur Warteschlange hinzugefügt: {}"
+
+msgctxt "#35021"
+msgid "Could not load yt-dlp config"
+msgstr "yt-dlp-Konfiguration konnte nicht geladen werden"
+
+msgctxt "#35022"
+msgid "yt-dlp is unavailable"
+msgstr "yt-dlp ist nicht verfügbar"
+
+msgctxt "#35023"
+msgid "Playlists cannot be downloaded yet"
+msgstr "Playlists können noch nicht heruntergeladen werden"
+
+msgctxt "#35024"
+msgid "This video can only be downloaded with ffmpeg installed"
+msgstr "Dieses Video lässt sich nur mit installiertem ffmpeg herunterladen"
+
+msgctxt "#35025"
+msgid "Could not download the video, check the log for more info"
+msgstr "Video konnte nicht heruntergeladen werden, Details stehen im Log"
+
+msgctxt "#35026"
+msgid "Downloaded to {}"
+msgstr "Heruntergeladen nach {}"
+
+msgctxt "#35027"
+msgid "Unknown history entry"
+msgstr "Unbekannter Verlaufseintrag"
+
+msgctxt "#35028"
+msgid "Missing history entry id"
+msgstr "ID des Verlaufseintrags fehlt"
+
+msgctxt "#35029"
+msgid "Playlist contains no playable entries"
+msgstr "Die Playlist enthält keine abspielbaren Einträge"
+
+msgctxt "#35030"
+msgid "Enter URL..."
+msgstr "URL eingeben ..."
+
+msgctxt "#35031"
+msgid "No recent playback"
+msgstr "Noch nichts abgespielt"
+
+msgctxt "#35032"
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgctxt "#35033"
+msgid "{} [downloaded]"
+msgstr "{} [heruntergeladen]"
+
+msgctxt "#35034"
+msgid "Download"
+msgstr "Herunterladen"
+
+msgctxt "#35035"
+msgid "Remove from history"
+msgstr "Aus dem Verlauf entfernen"
+
+msgctxt "#35036"
+msgid "Clear history"
+msgstr "Verlauf leeren"
+
+msgctxt "#35037"
+msgid "Clear the whole playback history?"
+msgstr "Den gesamten Wiedergabeverlauf leeren?"
+
+msgctxt "#35038"
+msgid "Resuming at {}"
+msgstr "Weiter bei {}"
+
+msgctxt "#35039"
+msgid "Select stream"
+msgstr "Stream auswählen"
+
+msgctxt "#35040"
+msgid "Automatic selection"
+msgstr "Automatische Auswahl"
+
+msgctxt "#35041"
+msgid "Resolving {}"
+msgstr "Löse auf: {}"
+
+msgctxt "#35042"
+msgid "Downloading {}"
+msgstr "Lade herunter: {}"
+
+msgctxt "#35050"
+msgid "Downloading {} {}..."
+msgstr "Lade {} {} herunter ..."
+
+msgctxt "#35051"
+msgid "Downloading {} {} ({}/{} MB)..."
+msgstr "Lade {} {} herunter ({}/{} MB) ..."
+
+msgctxt "#35052"
+msgid "Installing {} {}..."
+msgstr "Installiere {} {} ..."
+
+msgctxt "#35053"
+msgid "{} {} is installed"
+msgstr "{} {} ist installiert"
+
+msgctxt "#35054"
+msgid "{} install failed"
+msgstr "Installation von {} fehlgeschlagen"
+
+msgctxt "#35055"
+msgid "{} install failed: {}"
+msgstr "Installation von {} fehlgeschlagen: {}"
+
+msgctxt "#35056"
+msgid "{} {} is not installed locally"
+msgstr "{} {} ist nicht installiert"
+
+msgctxt "#35057"
+msgid "{} {} is active"
+msgstr "{} {} ist aktiv"
+
+msgctxt "#35058"
+msgid "Delete local {} version {}?"
+msgstr "Installierte {}-Version {} löschen?"
+
+msgctxt "#35059"
+msgid "Could not delete {} {}"
+msgstr "{} {} konnte nicht gelöscht werden"
+
+msgctxt "#35060"
+msgid "{} {} deleted; {} is now active"
+msgstr "{} {} gelöscht; jetzt ist {} aktiv"
+
+msgctxt "#35061"
+msgid "{} {} deleted"
+msgstr "{} {} gelöscht"
+
+msgctxt "#35062"
+msgid "{} stays at {} until you update it"
+msgstr "{} bleibt bei {}, bis du es aktualisierst"
+
+msgctxt "#35063"
+msgid "Loading {} versions..."
+msgstr "Lade {}-Versionen ..."
+
+msgctxt "#35064"
+msgid "Could not load {} release list from GitHub"
+msgstr "{}-Versionsliste konnte nicht von GitHub geladen werden"
+
+msgctxt "#35065"
+msgid "GitHub unavailable: showing installed {} versions"
+msgstr "GitHub nicht erreichbar: zeige installierte {}-Versionen"
+
+msgctxt "#35066"
+msgid "SendToKodi - manage {} version"
+msgstr "SendToKodi - {}-Version verwalten"
+
+msgctxt "#35067"
+msgid "SendToKodi - {} action ({})"
+msgstr "SendToKodi - {}-Aktion ({})"
+
+msgctxt "#35068"
+msgid "yt-dlp {} is provided by the system"
+msgstr "yt-dlp {} wird vom System bereitgestellt"
+
+msgctxt "#35069"
+msgid "System yt-dlp not found"
+msgstr "yt-dlp des Systems nicht gefunden"
+
+msgctxt "#35070"
+msgid "Managed yt-dlp ({}) is not available. Download latest version now?"
+msgstr "yt-dlp ({}) ist nicht installiert. Neueste Version jetzt herunterladen?"
+
+msgctxt "#35071"
+msgid "Managed yt-dlp ({}) {} is not installed. Download it now?"
+msgstr "yt-dlp ({}) {} ist nicht installiert. Jetzt herunterladen?"
+
+msgctxt "#35072"
+msgid "active"
+msgstr "aktiv"
+
+msgctxt "#35073"
+msgid "installed"
+msgstr "installiert"
+
+msgctxt "#35074"
+msgid "Activate local version"
+msgstr "Installierte Version aktivieren"
+
+msgctxt "#35075"
+msgid "Install version"
+msgstr "Version installieren"
+
+msgctxt "#35076"
+msgid "Delete local version"
+msgstr "Installierte Version löschen"
+
+msgctxt "#36000"
+msgid "Lists what you played when you open the add-on. When off, nothing new is recorded and videos do not resume; existing entries stay until you clear them."
+msgstr "Zeigt beim Öffnen des Add-ons, was du abgespielt hast. Ausgeschaltet wird nichts Neues gespeichert und Videos werden nicht fortgesetzt; vorhandene Einträge bleiben, bis du den Verlauf leerst."
+
+msgctxt "#36001"
+msgid "A video you stopped halfway continues there the next time you send or replay it. Needs the playback history."
+msgstr "Ein angefangenes Video läuft beim nächsten Senden oder Abspielen dort weiter. Braucht den Wiedergabeverlauf."
+
+msgctxt "#36002"
+msgid "Downloads the whole file first and then plays it. Useful for slow or unstable connections. High YouTube qualities need ffmpeg on the device."
+msgstr "Lädt erst die ganze Datei und spielt sie dann ab. Hilft bei langsamen oder wackeligen Verbindungen. Hohe YouTube-Qualitäten brauchen ffmpeg auf dem Gerät."
+
+msgctxt "#36003"
+msgid "Folder on this device for downloaded files."
+msgstr "Ordner auf diesem Gerät für heruntergeladene Dateien."
+
+msgctxt "#36004"
+msgid "Large playlists and channels start faster with a limit."
+msgstr "Große Playlists und Kanäle starten mit einer Grenze schneller."
+
+msgctxt "#36005"
+msgid "Playback waits for the subtitles, so naming your languages makes some videos start faster."
+msgstr "Die Wiedergabe wartet auf die Untertitel. Mit einer Sprachauswahl starten manche Videos schneller."
+
+msgctxt "#36006"
+msgid "Only turn this on if the log shows an error that mentions isatty."
+msgstr "Nur einschalten, wenn im Log ein Fehler mit isatty steht."
+
+msgctxt "#36007"
+msgid "YouTube needs a JavaScript runtime. Automatic uses Deno, or QuickJS on devices without Deno."
+msgstr "YouTube braucht eine JavaScript-Laufzeit. Automatisch nimmt Deno oder QuickJS auf Geräten ohne Deno."
+
+msgctxt "#36008"
+msgid "The qjs program for devices without Deno, such as 32-bit Raspberry Pis."
+msgstr "Das Programm qjs für Geräte ohne Deno, etwa Raspberry Pis mit 32 Bit."
+
+msgctxt "#36009"
+msgid "Downloads Deno when it is missing and keeps it up to date."
+msgstr "Lädt Deno, wenn es fehlt, und hält es aktuell."
+
+msgctxt "#36010"
+msgid "Install, activate or delete versions. An older version stays active until you update it."
+msgstr "Versionen installieren, aktivieren oder löschen. Eine ältere Version bleibt aktiv, bis du sie aktualisierst."
+
+msgctxt "#36011"
+msgid "yt-dlp finds the video behind a link. Nightly gets fixes for broken sites weeks earlier."
+msgstr "yt-dlp findet das Video hinter einem Link. Nightly bekommt Korrekturen für defekte Seiten Wochen früher."
+
+msgctxt "#36012"
+msgid "Recommended: sites change often, and an outdated yt-dlp is the usual reason why a video fails."
+msgstr "Empfohlen: Seiten ändern sich oft, und ein veraltetes yt-dlp ist der häufigste Grund für Fehler."
+
+msgctxt "#36013"
+msgid "Options for every request, such as cookies or a login, in yt-dlp's own config format."
+msgstr "Optionen für jede Anfrage, etwa Cookies oder eine Anmeldung, im Konfigurationsformat von yt-dlp."
+
+msgctxt "#36014"
+msgid "Plays the site's own adaptive stream when there is one."
+msgstr "Spielt den adaptiven Stream der Seite, wenn es einen gibt."
+
+msgctxt "#36015"
+msgid "Needed for high YouTube resolutions: joins separate video and audio streams for playback."
+msgstr "Nötig für hohe YouTube-Auflösungen: verbindet getrennte Video- und Audiostreams für die Wiedergabe."
+
+msgctxt "#36016"
+msgid "Shows all formats before every playback, so you can choose yourself."
+msgstr "Zeigt vor jeder Wiedergabe alle Formate zur Auswahl."
+
+msgctxt "#36017"
+msgid "Leave this on unless an audio stream has no other codec."
+msgstr "Eingeschaltet lassen, außer ein Audiostream bietet keinen anderen Codec."
+
+msgctxt "#36018"
+msgid "Stream links expire. After this time without a request they are fetched again. 10 to 600 seconds."
+msgstr "Stream-Links laufen ab. Nach dieser Zeit ohne Anfrage werden sie neu geholt. 10 bis 600 Sekunden."
+
+msgctxt "#36019"
+msgid "If the picture stays black but there is sound, enter the codec your device cannot play: av01 (AV1), vp9 or avc1 (H.264)."
+msgstr "Bleibt das Bild schwarz, obwohl Ton da ist, trage den Codec ein, den dein Gerät nicht kann: av01 (AV1), vp9 oder avc1 (H.264)."
+
+msgctxt "#36020"
+msgid "Lower this if videos stutter. Adaptive follows the speed of your connection."
+msgstr "Bei Rucklern verringern. Adaptiv richtet sich nach der Geschwindigkeit deiner Verbindung."
+
+msgctxt "#36021"
+msgid "Skips parts reported by the SponsorBlock community. Only for YouTube."
+msgstr "Überspringt Abschnitte, die die SponsorBlock-Community gemeldet hat. Nur für YouTube."

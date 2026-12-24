@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.request
 
+from core.localization import tr
 from core.runtime_management import select_versions_to_prune, sort_versions_descending
 from core.runtime_update_state import (
     apply_failure_state,
@@ -283,7 +284,7 @@ def download_with_progress(url, destination, runtime_label, version, show_progre
             import xbmcgui
 
             progress = xbmcgui.DialogProgressBG()
-            progress.create("SendToKodi", "Downloading {} {}...".format(runtime_label, version))
+            progress.create("SendToKodi", tr("Downloading {} {}...", runtime_label, version))
         except Exception:
             progress = None
 
@@ -304,7 +305,8 @@ def download_with_progress(url, destination, runtime_label, version, show_progre
                 if progress is not None and total > 0:
                     progress.update(
                         int(downloaded * 100 / total),
-                        "Downloading {} {} ({}/{} MB)...".format(
+                        tr(
+                            "Downloading {} {} ({}/{} MB)...",
                             runtime_label,
                             version,
                             downloaded // (1024 * 1024),

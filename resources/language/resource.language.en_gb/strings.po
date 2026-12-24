@@ -20,10 +20,6 @@ msgctxt "#32000"
 msgid "General"
 msgstr ""
 
-msgctxt "#32001"
-msgid "URL Resolver"
-msgstr ""
-
 msgctxt "#32060"
 msgid "JavaScript Runtime"
 msgstr ""
@@ -36,10 +32,6 @@ msgctxt "#32023"
 msgid "Auto-update Deno JavaScript runtime"
 msgstr ""
 
-msgctxt "#32024"
-msgid "Enable Deno JavaScript runtime"
-msgstr ""
-
 msgctxt "#32025"
 msgid "Manage Deno version"
 msgstr ""
@@ -48,16 +40,8 @@ msgctxt "#32026"
 msgid "Installed Deno version"
 msgstr ""
 
-msgctxt "#32027"
-msgid "Deno version override (advanced)"
-msgstr ""
-
 msgctxt "#32028"
 msgid "Update Deno now"
-msgstr ""
-
-msgctxt "#32062"
-msgid "Enable QuickJS JavaScript runtime"
 msgstr ""
 
 msgctxt "#32063"
@@ -65,7 +49,7 @@ msgid "QuickJS binary path"
 msgstr ""
 
 msgctxt "#32064"
-msgid "JavaScript runtime mode (auto|deno|quickjs)"
+msgid "JavaScript runtime mode"
 msgstr ""
 
 msgctxt "#32065"
@@ -102,10 +86,6 @@ msgstr ""
 
 msgctxt "#32059"
 msgid "yt-dlp config file"
-msgstr ""
-
-msgctxt "#32054"
-msgid "yt-dlp version override (advanced)"
 msgstr ""
 
 msgctxt "#32040"
@@ -283,4 +263,360 @@ msgstr ""
 
 msgctxt "#33076"
 msgid "Load only these subtitle languages (comma-separated, e.g. en,de; empty: all)"
+msgstr ""
+
+msgctxt "#32080"
+msgid "Keep a playback history"
+msgstr ""
+
+msgctxt "#32081"
+msgid "Continue videos where they were stopped"
+msgstr ""
+
+msgctxt "#35000"
+msgid "Could not resolve the url, check the log for more info"
+msgstr ""
+
+msgctxt "#35001"
+msgid "YouTube needs a JavaScript runtime, see the add-on settings"
+msgstr ""
+
+msgctxt "#35002"
+msgid "No supported streams found"
+msgstr ""
+
+msgctxt "#35003"
+msgid "This site or link is not supported by yt-dlp"
+msgstr ""
+
+msgctxt "#35004"
+msgid "The site asks for a bot check: update yt-dlp or add cookies"
+msgstr ""
+
+msgctxt "#35005"
+msgid "This video is private"
+msgstr ""
+
+msgctxt "#35006"
+msgid "This video is for members only"
+msgstr ""
+
+msgctxt "#35007"
+msgid "Age-restricted: the site needs a login"
+msgstr ""
+
+msgctxt "#35008"
+msgid "Not available in your country"
+msgstr ""
+
+msgctxt "#35009"
+msgid "The site needs a login"
+msgstr ""
+
+msgctxt "#35010"
+msgid "This stream is not live right now"
+msgstr ""
+
+msgctxt "#35011"
+msgid "This video is not available"
+msgstr ""
+
+msgctxt "#35012"
+msgid "Too many requests: the site blocks for a while"
+msgstr ""
+
+msgctxt "#35013"
+msgid "No connection to the site, check the network"
+msgstr ""
+
+msgctxt "#35014"
+msgid "yt-dlp cannot read this site right now, an update may help"
+msgstr ""
+
+msgctxt "#35020"
+msgid "Added to queue: {}"
+msgstr ""
+
+msgctxt "#35021"
+msgid "Could not load yt-dlp config"
+msgstr ""
+
+msgctxt "#35022"
+msgid "yt-dlp is unavailable"
+msgstr ""
+
+msgctxt "#35023"
+msgid "Playlists cannot be downloaded yet"
+msgstr ""
+
+msgctxt "#35024"
+msgid "This video can only be downloaded with ffmpeg installed"
+msgstr ""
+
+msgctxt "#35025"
+msgid "Could not download the video, check the log for more info"
+msgstr ""
+
+msgctxt "#35026"
+msgid "Downloaded to {}"
+msgstr ""
+
+msgctxt "#35027"
+msgid "Unknown history entry"
+msgstr ""
+
+msgctxt "#35028"
+msgid "Missing history entry id"
+msgstr ""
+
+msgctxt "#35029"
+msgid "Playlist contains no playable entries"
+msgstr ""
+
+msgctxt "#35030"
+msgid "Enter URL..."
+msgstr ""
+
+msgctxt "#35031"
+msgid "No recent playback"
+msgstr ""
+
+msgctxt "#35032"
+msgid "Settings"
+msgstr ""
+
+msgctxt "#35033"
+msgid "{} [downloaded]"
+msgstr ""
+
+msgctxt "#35034"
+msgid "Download"
+msgstr ""
+
+msgctxt "#35035"
+msgid "Remove from history"
+msgstr ""
+
+msgctxt "#35036"
+msgid "Clear history"
+msgstr ""
+
+msgctxt "#35037"
+msgid "Clear the whole playback history?"
+msgstr ""
+
+msgctxt "#35038"
+msgid "Resuming at {}"
+msgstr ""
+
+msgctxt "#35039"
+msgid "Select stream"
+msgstr ""
+
+msgctxt "#35040"
+msgid "Automatic selection"
+msgstr ""
+
+msgctxt "#35041"
+msgid "Resolving {}"
+msgstr ""
+
+msgctxt "#35042"
+msgid "Downloading {}"
+msgstr ""
+
+msgctxt "#35050"
+msgid "Downloading {} {}..."
+msgstr ""
+
+msgctxt "#35051"
+msgid "Downloading {} {} ({}/{} MB)..."
+msgstr ""
+
+msgctxt "#35052"
+msgid "Installing {} {}..."
+msgstr ""
+
+msgctxt "#35053"
+msgid "{} {} is installed"
+msgstr ""
+
+msgctxt "#35054"
+msgid "{} install failed"
+msgstr ""
+
+msgctxt "#35055"
+msgid "{} install failed: {}"
+msgstr ""
+
+msgctxt "#35056"
+msgid "{} {} is not installed locally"
+msgstr ""
+
+msgctxt "#35057"
+msgid "{} {} is active"
+msgstr ""
+
+msgctxt "#35058"
+msgid "Delete local {} version {}?"
+msgstr ""
+
+msgctxt "#35059"
+msgid "Could not delete {} {}"
+msgstr ""
+
+msgctxt "#35060"
+msgid "{} {} deleted; {} is now active"
+msgstr ""
+
+msgctxt "#35061"
+msgid "{} {} deleted"
+msgstr ""
+
+msgctxt "#35062"
+msgid "{} stays at {} until you update it"
+msgstr ""
+
+msgctxt "#35063"
+msgid "Loading {} versions..."
+msgstr ""
+
+msgctxt "#35064"
+msgid "Could not load {} release list from GitHub"
+msgstr ""
+
+msgctxt "#35065"
+msgid "GitHub unavailable: showing installed {} versions"
+msgstr ""
+
+msgctxt "#35066"
+msgid "SendToKodi - manage {} version"
+msgstr ""
+
+msgctxt "#35067"
+msgid "SendToKodi - {} action ({})"
+msgstr ""
+
+msgctxt "#35068"
+msgid "yt-dlp {} is provided by the system"
+msgstr ""
+
+msgctxt "#35069"
+msgid "System yt-dlp not found"
+msgstr ""
+
+msgctxt "#35070"
+msgid "Managed yt-dlp ({}) is not available. Download latest version now?"
+msgstr ""
+
+msgctxt "#35071"
+msgid "Managed yt-dlp ({}) {} is not installed. Download it now?"
+msgstr ""
+
+msgctxt "#35072"
+msgid "active"
+msgstr ""
+
+msgctxt "#35073"
+msgid "installed"
+msgstr ""
+
+msgctxt "#35074"
+msgid "Activate local version"
+msgstr ""
+
+msgctxt "#35075"
+msgid "Install version"
+msgstr ""
+
+msgctxt "#35076"
+msgid "Delete local version"
+msgstr ""
+
+msgctxt "#36000"
+msgid "Lists what you played when you open the add-on. When off, nothing new is recorded and videos do not resume; existing entries stay until you clear them."
+msgstr ""
+
+msgctxt "#36001"
+msgid "A video you stopped halfway continues there the next time you send or replay it. Needs the playback history."
+msgstr ""
+
+msgctxt "#36002"
+msgid "Downloads the whole file first and then plays it. Useful for slow or unstable connections. High YouTube qualities need ffmpeg on the device."
+msgstr ""
+
+msgctxt "#36003"
+msgid "Folder on this device for downloaded files."
+msgstr ""
+
+msgctxt "#36004"
+msgid "Large playlists and channels start faster with a limit."
+msgstr ""
+
+msgctxt "#36005"
+msgid "Playback waits for the subtitles, so naming your languages makes some videos start faster."
+msgstr ""
+
+msgctxt "#36006"
+msgid "Only turn this on if the log shows an error that mentions isatty."
+msgstr ""
+
+msgctxt "#36007"
+msgid "YouTube needs a JavaScript runtime. Automatic uses Deno, or QuickJS on devices without Deno."
+msgstr ""
+
+msgctxt "#36008"
+msgid "The qjs program for devices without Deno, such as 32-bit Raspberry Pis."
+msgstr ""
+
+msgctxt "#36009"
+msgid "Downloads Deno when it is missing and keeps it up to date."
+msgstr ""
+
+msgctxt "#36010"
+msgid "Install, activate or delete versions. An older version stays active until you update it."
+msgstr ""
+
+msgctxt "#36011"
+msgid "yt-dlp finds the video behind a link. Nightly gets fixes for broken sites weeks earlier."
+msgstr ""
+
+msgctxt "#36012"
+msgid "Recommended: sites change often, and an outdated yt-dlp is the usual reason why a video fails."
+msgstr ""
+
+msgctxt "#36013"
+msgid "Options for every request, such as cookies or a login, in yt-dlp's own config format."
+msgstr ""
+
+msgctxt "#36014"
+msgid "Plays the site's own adaptive stream when there is one."
+msgstr ""
+
+msgctxt "#36015"
+msgid "Needed for high YouTube resolutions: joins separate video and audio streams for playback."
+msgstr ""
+
+msgctxt "#36016"
+msgid "Shows all formats before every playback, so you can choose yourself."
+msgstr ""
+
+msgctxt "#36017"
+msgid "Leave this on unless an audio stream has no other codec."
+msgstr ""
+
+msgctxt "#36018"
+msgid "Stream links expire. After this time without a request they are fetched again. 10 to 600 seconds."
+msgstr ""
+
+msgctxt "#36019"
+msgid "If the picture stays black but there is sound, enter the codec your device cannot play: av01 (AV1), vp9 or avc1 (H.264)."
+msgstr ""
+
+msgctxt "#36020"
+msgid "Lower this if videos stutter. Adaptive follows the speed of your connection."
+msgstr ""
+
+msgctxt "#36021"
+msgid "Skips parts reported by the SponsorBlock community. Only for YouTube."
 msgstr ""

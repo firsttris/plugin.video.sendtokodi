@@ -113,7 +113,7 @@ def record(metadata, timestamp=None):
     plus the display fields; see playback._collect_playback_metadata. Only the
     fields below are stored, never HTTP headers or stream urls.
     An existing entry for the same url is moved to the top and refreshed, keeping
-    its downloaded_at marker.
+    its downloaded_at marker and downloaded_path.
     """
     metadata = metadata or {}
     url = metadata.get('webpage_url') or metadata.get('url')
@@ -140,14 +140,15 @@ def record(metadata, timestamp=None):
                 previous = existing
             else:
                 remaining.append(existing)
-        if previous is not None and previous.get('downloaded_at') is not None:
-            entry['downloaded_at'] = previous['downloaded_at']
+        for key in ('downloaded_at', 'downloaded_path'):
+            if previous is not None and previous.get(key) is not None:
+                entry[key] = previous[key]
         document['entries'] = ([entry] + remaining)[:HISTORY_MAX_ENTRIES]
         _write_unlocked(document)
     return entry_id
 
 
-def mark_downloaded(history_id, timestamp=None):
+def mark_downloaded(history_id, timestamp=None, path=None):
     """Mark an entry as downloaded and move it to the top; True on success."""
     timestamp = time.time() if timestamp is None else timestamp
     with _LOCK:
@@ -162,6 +163,26 @@ def mark_downloaded(history_id, timestamp=None):
         if target is None:
             return False
         target['downloaded_at'] = timestamp
+        if path:
+            target['downloaded_path'] = path
         document['entries'] = ([target] + kept)[:HISTORY_MAX_ENTRIES]
         _write_unlocked(document)
         return True
+
+
+def remove(history_id):
+    """Remove one entry; True when it existed."""
+    with _LOCK:
+        document = _load_unlocked()
+        remaining = [entry for entry in document['entries'] if entry.get('id') != history_id]
+        if len(remaining) == len(document['entries']):
+            return False
+        document['entries'] = remaining
+        _write_unlocked(document)
+        return True
+
+
+def clear():
+    """Remove all entries."""
+    with _LOCK:
+        _write_unlocked(_empty())

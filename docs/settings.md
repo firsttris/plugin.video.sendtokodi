@@ -15,8 +15,10 @@ add-on from *Add-ons → Video add-ons*. Some settings are only visible at Kodi'
 
 | Setting | Default | What it does |
 |---|---|---|
+| **Keep a playback history** | on | Lists what you played when you open the add-on. When off, nothing new is recorded and videos do not resume; existing entries stay until you clear them. See [Playback history](usage.md#playback-history). |
+| **Continue videos where they were stopped** | on | A video you stopped halfway continues there the next time you send or replay it. Needs the playback history. |
 | **Auto-download resolved media before playback** | off | Downloads the media file to disk first and plays the local file afterwards. For unstable connections, expiring streams or keeping a copy. A playlist is downloaded video by video as it plays. See [Downloading instead of streaming](usage.md#downloading-instead-of-streaming). |
-| **Media download path** (Advanced) | `special://profile/addon_data/plugin.video.sendtokodi/downloads` | Folder for the downloaded files. Any Kodi path works, including network shares. Only shown when auto-download is on. |
+| **Media download path** (Advanced) | `special://profile/addon_data/plugin.video.sendtokodi/downloads` | Folder for the downloaded files. It must be on this device or a share mounted by the operating system; Kodi paths such as `smb://` do not work. Only shown when auto-download is on. |
 | **Maximum number of playlist entries** (Advanced) | 200 | Most entries of a playlist or channel that are put into Kodi's playlist. Large playlists start faster with a limit. *All* removes it. A link to a video inside a playlist always starts at that video. |
 | **Load only these subtitle languages** (Advanced) | empty | Language codes separated by commas, for example `en,de`. Playback waits for the subtitle downloads, so naming your languages makes videos with many translations start faster. `de` includes `de-DE`. Empty loads all. |
 | **Enable legacy Python embed workarounds** (Expert) | off | Compatibility patch for a `stderr` quirk of Kodi's embedded Python on some old builds. Keep it off unless a traceback in the log mentions `isatty`. |
@@ -29,7 +31,7 @@ use [QuickJS](https://bellard.org/quickjs/) as a lighter alternative.
 
 | Setting | Default | What it does |
 |---|---|---|
-| **JavaScript runtime mode** | `auto` | `auto`: Deno where available, QuickJS on ARMv7 devices when a QuickJS path is set. `deno`: always Deno. `quickjs`: always the QuickJS binary from the path below. `disabled`: no JavaScript runtime; YouTube will not play. |
+| **JavaScript runtime mode** | `Auto` | `auto`: Deno where available, QuickJS on ARMv7 devices when a QuickJS path is set. `deno`: always Deno. `quickjs`: always the QuickJS binary from the path below. `disabled`: no JavaScript runtime; YouTube will not play. |
 | **QuickJS binary path** (Advanced) | empty | Path to a `qjs` executable. Shown in `quickjs` and `auto` mode. Needed on ARMv7 devices (Raspberry Pi 2 and 3 with a 32-bit OS), for which Deno has no build. See [ARMv7 devices](troubleshooting.md#armv7-devices-raspberry-pi-2-and-3-32-bit). |
 | **Auto-update Deno JavaScript runtime** | on | Downloads Deno when missing and checks for new releases every six hours. |
 | **Installed Deno version** | | Read-only display of the installed version. |

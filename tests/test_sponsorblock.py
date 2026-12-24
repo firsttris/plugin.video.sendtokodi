@@ -166,6 +166,8 @@ class FakePlayer:
         self.item_video_id = ''
         self.time = 0.0
         self.seeks = []
+        self.duration = 600.0
+        self.page_property = ''
 
     def isPlayingVideo(self):
         return self.playing_video
@@ -174,17 +176,22 @@ class FakePlayer:
         return self.playing_file
 
     def getPlayingItem(self):
-        return SimpleNamespace(getProperty=lambda _key: self.item_video_id)
+        return SimpleNamespace(getProperty=lambda key: (
+            self.page_property if key == 'sendtokodi.page_url' else self.item_video_id
+        ))
 
     def getTime(self):
         return self.time
+
+    def getTotalTime(self):
+        return self.duration
 
     def seekTime(self, target):
         self.seeks.append(target)
 
 
 @pytest.fixture
-def service(monkeypatch):
+def service(monkeypatch, tmp_path):
     state = {
         'settings': {'sponsorblock_enabled': 'true'},
         'window': {},
@@ -198,6 +205,7 @@ def service(monkeypatch):
             return state['aborts'].pop(0) if state['aborts'] else True
 
     fakes = {
+        'xbmcvfs': SimpleNamespace(translatePath=lambda path: path),
         'xbmc': SimpleNamespace(
             LOGINFO=1,
             LOGWARNING=2,
@@ -223,6 +231,9 @@ def service(monkeypatch):
     spec = importlib.util.spec_from_file_location('sponsorblock_service', SERVICE_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    from core import resume
+
+    monkeypatch.setattr(resume, '_positions_path', lambda: str(tmp_path / 'data' / 'positions.json'))
     fetches = []
 
     def fetch(video_id, categories, api_url):
@@ -394,3 +405,84 @@ def test_service_waits_longer_while_nothing_can_be_skipped(service):
     service.module.run()
 
     assert service.state['waits'] == [service.module.IDLE_INTERVAL_SECONDS] * 2
+
+
+PAGE = 'https://x.invalid/watch'
+
+
+def _start(service, player):
+    player.page_property = PAGE
+    player.time = 0.0
+    player.onAVStarted()
+    service.module.tick(player)
+
+
+def _play_until(service, player, seconds):
+    _start(service, player)
+    player.time = seconds
+    service.module.tick(player)
+
+
+def test_a_stopped_video_resumes_the_next_time(service):
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+    player.onPlayBackStopped()
+    assert player.seeks == []
+
+    _start(service, player)
+
+    assert player.seeks == [300.0]
+
+
+@pytest.mark.parametrize('seconds, finish', [
+    (30.0, 'onPlayBackStopped'),   # barely started
+    (590.0, 'onPlayBackStopped'),  # only the credits left
+    (300.0, 'onPlayBackEnded'),    # Kodi reports the end
+])
+def test_a_finished_or_barely_started_video_starts_over(service, seconds, finish):
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+    player.onPlayBackStopped()
+    _play_until(service, player, seconds)
+    getattr(player, finish)()
+    player.seeks.clear()
+
+    _start(service, player)
+
+    assert player.seeks == []
+
+
+@pytest.mark.parametrize('setting', ['resume_enabled', 'history_enabled'])
+def test_nothing_is_stored_when_turned_off(service, tmp_path, setting):
+    service.state['settings'][setting] = 'false'
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+    player.onPlayBackStopped()
+
+    assert not (tmp_path / 'data').exists()
+
+
+def test_the_next_playlist_item_stores_the_previous_position(service):
+    from core import resume
+
+    player = service.module.SponsorBlockPlayer()
+    _play_until(service, player, 300.0)
+    player.page_property = 'https://x.invalid/next'
+    player.time = 0.0
+    player.onAVStarted()
+
+    assert resume.get_position(PAGE) == 300.0
+
+
+def test_a_failing_resume_keeps_the_segments(service, monkeypatch):
+    def fail(_player):
+        raise RuntimeError('no time')
+
+    monkeypatch.setattr(service.module, 'start_tracking', fail)
+    player = service.module.SponsorBlockPlayer()
+    player.item_video_id = 'abc'
+    player.onAVStarted()
+
+    service.module.tick(player)
+
+    assert player.skipper is not None

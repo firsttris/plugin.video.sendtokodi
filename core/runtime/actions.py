@@ -11,6 +11,7 @@ from core.addon_params import (
     resolve_js_runtime_mode,
     resolve_ytdlp_settings,
 )
+from core.localization import tr
 from core.runtime_management import (
     build_action_options,
     build_version_entries,
@@ -75,7 +76,7 @@ def _install_runtime_version(
     if runtime_name == "deno":
         opts = run_with_progress(
             "SendToKodi",
-            "Installing {} {}...".format(runtime_label, selected_version),
+            tr("Installing {} {}...", runtime_label, selected_version),
             lambda: manager_module.get_ydl_opts(
                 auto_download=True,
                 requested_version=selected_version,
@@ -87,15 +88,15 @@ def _install_runtime_version(
             status = _get_runtime_status(runtime_name, manager_module, selected_version)
             installed_version = status.get("installed_version") or selected_version
             _set_installed_version_display(runtime_name, installed_version)
-            show_info_notification("{} {} is installed".format(runtime_label, installed_version))
+            show_info_notification(tr("{} {} is installed", runtime_label, installed_version))
             return True
 
-        show_error_notification("{} install failed".format(runtime_label))
+        show_error_notification(tr("{} install failed", runtime_label))
         return False
 
     result = run_with_progress(
         "SendToKodi",
-        "Installing {} {}...".format(runtime_label, selected_version),
+        tr("Installing {} {}...", runtime_label, selected_version),
         lambda: manager_module.ensure_ytdlp_ready(
             allow_install=True,
             requested_version=selected_version,
@@ -108,11 +109,11 @@ def _install_runtime_version(
             runtime_name,
             result.get("installed_version") or result.get("version"),
         )
-        show_info_notification("{} {} is installed".format(runtime_label, result["version"]))
+        show_info_notification(tr("{} {} is installed", runtime_label, result["version"]))
         return True
 
-    error_message = result.get("error") or result.get("reason") or "unknown error"
-    show_error_notification("{} install failed: {}".format(runtime_label, error_message))
+    error_message = result.get("error") or result.get("reason") or "?"
+    show_error_notification(tr("{} install failed: {}", runtime_label, error_message))
     return False
 
 
@@ -120,13 +121,13 @@ def _activate_runtime_version(runtime_name, selected_version, manager_module, sh
     runtime_label = _runtime_label(runtime_name)
     runtime_path = manager_module.activate_installed_version(selected_version)
     if runtime_path is None:
-        show_error_notification("{} {} is not installed locally".format(runtime_label, selected_version))
+        show_error_notification(tr("{} {} is not installed locally", runtime_label, selected_version))
         return False
 
     status = _get_runtime_status(runtime_name, manager_module, selected_version, source=source)
     installed_version = status.get("installed_version") or selected_version
     _set_installed_version_display(runtime_name, installed_version)
-    show_info_notification("{} {} is active".format(runtime_label, installed_version))
+    show_info_notification(tr("{} {} is active", runtime_label, installed_version))
     return True
 
 
@@ -134,14 +135,14 @@ def _delete_runtime_version(runtime_name, selected_version, manager_module, show
     runtime_label = _runtime_label(runtime_name)
     should_delete = xbmcgui.Dialog().yesno(
         "SendToKodi",
-        "Delete local {} version {}?".format(runtime_label, selected_version),
+        tr("Delete local {} version {}?", runtime_label, selected_version),
     )
     if not should_delete:
         return False
 
     deleted = manager_module.delete_installed_version(selected_version)
     if not deleted:
-        show_error_notification("Could not delete {} {}".format(runtime_label, selected_version))
+        show_error_notification(tr("Could not delete {} {}", runtime_label, selected_version))
         return False
 
     status = _get_runtime_status(runtime_name, manager_module, None, source=source)
@@ -149,7 +150,7 @@ def _delete_runtime_version(runtime_name, selected_version, manager_module, show
     if remaining_version:
         _set_installed_version_display(runtime_name, remaining_version)
         show_info_notification(
-            "{} {} deleted; {} is now active".format(
+            tr("{} {} deleted; {} is now active",
                 runtime_label,
                 selected_version,
                 remaining_version,
@@ -157,7 +158,7 @@ def _delete_runtime_version(runtime_name, selected_version, manager_module, show
         )
     else:
         _set_installed_version_display(runtime_name, None)
-        show_info_notification("{} {} deleted".format(runtime_label, selected_version))
+        show_info_notification(tr("{} {} deleted", runtime_label, selected_version))
     return True
 
 
@@ -168,7 +169,7 @@ def _apply_version_pin(runtime_name, version, is_newest, manager_module, show_in
         return
     manager_module.pin_version(version)
     show_info_notification(
-        "{} stays at {} until you update it".format(_runtime_label(runtime_name), version)
+        tr("{} stays at {} until you update it", _runtime_label(runtime_name), version)
     )
 
 
@@ -180,7 +181,7 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
         title_label = "{} ({})".format(runtime_label, status["source"])
     remote_versions = run_with_progress(
         "SendToKodi",
-        "Loading {} versions...".format(runtime_label),
+        tr("Loading {} versions...", runtime_label),
         list_available_versions,
     )
 
@@ -193,11 +194,11 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
     if not remote_versions:
         if not installed_versions:
             show_error_notification(
-                "Could not load {} release list from GitHub".format(runtime_label)
+                tr("Could not load {} release list from GitHub", runtime_label)
             )
             return None
         show_info_notification(
-            "GitHub unavailable: showing installed {} versions".format(runtime_label)
+            tr("GitHub unavailable: showing installed {} versions", runtime_label)
         )
         log(
             "{} release list unavailable; showing locally installed versions".format(runtime_label),
@@ -210,7 +211,7 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
     active_version = status.get("installed_version")
     entries = build_version_entries(versions, installed_versions, active_version)
     selected = xbmcgui.Dialog().select(
-        "SendToKodi - manage {} version".format(title_label),
+        tr("SendToKodi - manage {} version", title_label),
         entries,
     )
     if selected < 0:
@@ -224,7 +225,7 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
         return selected_version, action_values[0], selected == 0
 
     action_index = xbmcgui.Dialog().select(
-        "SendToKodi - {} action ({})".format(title_label, selected_version),
+        tr("SendToKodi - {} action ({})", title_label, selected_version),
         action_labels,
     )
     if action_index < 0:
@@ -238,10 +239,10 @@ def _show_system_ytdlp_status(manager_module, show_info_notification, show_error
     _set_installed_version_display("ytdlp", status.get("installed_version"))
     if status.get("installed_version"):
         show_info_notification(
-            "yt-dlp {} is provided by the system".format(status["installed_version"])
+            tr("yt-dlp {} is provided by the system", status["installed_version"])
         )
     else:
-        show_error_notification("System yt-dlp not found")
+        show_error_notification(tr("System yt-dlp not found"))
 
 
 def _is_system_source(runtime_name, manager_module, settings):
@@ -435,7 +436,7 @@ def configure_managed_ytdlp(handle, log):
         )
         xbmcgui.Dialog().notification(
             "SendToKodi",
-            "System yt-dlp not found (yt-dlp source: system)",
+            tr("System yt-dlp not found"),
             xbmcgui.NOTIFICATION_WARNING,
         )
         return
@@ -447,11 +448,11 @@ def configure_managed_ytdlp(handle, log):
     ):
         wanted = settings["version"]
         if wanted == "latest":
-            prompt_msg = "Managed yt-dlp ({}) is not available. Download latest version now?".format(
+            prompt_msg = tr("Managed yt-dlp ({}) is not available. Download latest version now?",
                 source
             )
         else:
-            prompt_msg = "Managed yt-dlp ({}) {} is not installed. Download it now?".format(
+            prompt_msg = tr("Managed yt-dlp ({}) {} is not installed. Download it now?",
                 source, wanted
             )
 
