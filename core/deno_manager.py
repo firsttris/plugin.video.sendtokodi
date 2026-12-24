@@ -206,7 +206,7 @@ def _pinned_version_file():
     return os.path.join(_addon_data_dir(), "deno_pinned_version.txt")
 
 
-def pin_version(version):
+def pin_version(version, source=None):
     """Keep version active: automatic updates stop until unpin_version()."""
     managed_runtime.write_version_file(_pinned_version_file(), version, _warn, _RUNTIME_LABEL)
 
