@@ -104,7 +104,8 @@ def _install_runtime_version(
             source=source,
         ),
     )
-    if result["ready"]:
+    # After a failed download the installed version stays in use, and error says why.
+    if result["ready"] and not result.get("error"):
         _set_installed_version_display(
             runtime_name,
             result.get("installed_version") or result.get("version"),
@@ -162,12 +163,12 @@ def _delete_runtime_version(runtime_name, selected_version, manager_module, show
     return True
 
 
-def _apply_version_pin(runtime_name, version, is_newest, manager_module, show_info_notification):
+def _apply_version_pin(runtime_name, version, is_newest, manager_module, show_info_notification, source=None):
     """Keep an older version chosen by hand; choosing the newest one resumes updates."""
     if is_newest:
         manager_module.unpin_version()
         return
-    manager_module.pin_version(version)
+    manager_module.pin_version(version, source=source)
     show_info_notification(
         tr("{} stays at {} until you update it", _runtime_label(runtime_name), version)
     )
@@ -218,11 +219,13 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
         return None
 
     selected_version = versions[selected]
+    # Without the release list the first entry is only the newest installed version.
+    is_newest = bool(remote_versions) and selected == 0
     action_options = build_action_options(selected_version, installed_versions, active_version)
     action_labels = [label for label, _action in action_options]
     action_values = [_action for _label, _action in action_options]
     if len(action_values) == 1:
-        return selected_version, action_values[0], selected == 0
+        return selected_version, action_values[0], is_newest
 
     action_index = xbmcgui.Dialog().select(
         tr("SendToKodi - {} action ({})", title_label, selected_version),
@@ -231,7 +234,7 @@ def _choose_runtime_version(runtime_name, status, list_available_versions, run_w
     if action_index < 0:
         return None
 
-    return selected_version, action_values[action_index], selected == 0
+    return selected_version, action_values[action_index], is_newest
 
 
 def _show_system_ytdlp_status(manager_module, show_info_notification, show_error_notification):
@@ -315,7 +318,13 @@ def _open_select_version_dialog(runtime_name, handle, run_with_progress, show_in
             source=source,
         )
     if changed:
-        _apply_version_pin(runtime_name, selected_version, is_newest, manager_module, show_info_notification)
+        status = _get_runtime_status(runtime_name, manager_module, selected_version, source=source)
+        if status.get("installed_version") != selected_version:
+            # The manager fell back to another installed version; the choice was not applied.
+            return
+        _apply_version_pin(
+            runtime_name, selected_version, is_newest, manager_module, show_info_notification, source=source
+        )
 
 
 def _update_runtime_now(runtime_name, handle, run_with_progress, show_info_notification, show_error_notification):
@@ -493,7 +502,7 @@ def _update_ytdlp_after_playback(handle, log):
     source = settings["source"]
     if not settings["auto_update"] or not manager_module.is_managed_source(source):
         return
-    if manager_module.is_active_version_pinned():
+    if manager_module.is_active_version_pinned(source=source):
         return
 
     before = manager_module.get_runtime_status(settings["version"], source=source).get("installed_version")

@@ -145,10 +145,12 @@ def filter_subtitle_languages(subtitles, languages):
     """Keep the subtitles in languages; "de" also matches "de-DE". No languages keeps all."""
     if not languages:
         return subtitles
+    prefixes = tuple(language.replace('_', '-') + '-' for language in languages)
     return {
         code: variants
         for code, variants in (subtitles or {}).items()
-        if any(str(code).lower() == language or str(code).lower().startswith(language + '-') for language in languages)
+        # Some sites write "de_DE".
+        if (str(code).lower().replace('_', '-') + '-').startswith(prefixes)
     }
 
 
@@ -281,7 +283,8 @@ def pick_best_dash_video_format(dash_video, maxwidth, avoided_codecs=()):
         return best_within_limit
     known_widths = [format_info for format_info in dash_video if format_info.get('width') is not None]
     if known_widths:
-        return min(known_widths, key=lambda format_info: format_info['width'])
+        # yt-dlp lists the best format last, min() returns the first of equals.
+        return min(reversed(known_widths), key=lambda format_info: format_info['width'])
     return dash_video[-1]
 
 

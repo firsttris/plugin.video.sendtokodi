@@ -11,7 +11,7 @@ import xbmcvfs
 from core import dash_builder, history, resume, sponsorblock
 
 from core.addon_params import (
-    build_download_format,
+    build_download_opts,
     limit_playlist_opts,
     parse_cli_paramstring,
     parse_query_params,
@@ -205,9 +205,13 @@ def _apply_download_format(ydl_opts, settings):
     can_merge = ffmpeg_available(ydl_opts)
     if not can_merge:
         log("ffmpeg not found: downloads are limited to files that contain video and audio", xbmc.LOGWARNING)
-    ydl_opts['format'] = build_download_format(
+    download_opts = build_download_opts(
         settings.maxwidth, settings.strict_max_resolution, settings.avoided_video_codecs, can_merge
     )
+    # A sort order set by the user wins.
+    if ydl_opts.get('format_sort'):
+        download_opts.pop('format_sort', None)
+    ydl_opts.update(download_opts)
 
 
 def _apply_media_download_settings(handle, ydl_opts, force=False):
