@@ -231,7 +231,15 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
         xbmcplugin.setResolvedUrl(handle, False, listitem=xbmcgui.ListItem())
         return
 
-    ydl_opts = build_ydl_opts(params, config_ytdlp_opts, js_runtime_opts)
+    ydl_opts = build_ydl_opts(
+        params,
+        config_ytdlp_opts,
+        js_runtime_opts,
+        on_rejected=lambda names: log(
+            "Ignored yt-dlp options not allowed in the url (use the yt-dlp config file): {}".format(", ".join(names)),
+            xbmc.LOGWARNING,
+        ),
+    )
     if download_only:
         # An explicit download always targets the configured media download
         # folder, whether or not auto-download on play is enabled.

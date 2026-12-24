@@ -19,7 +19,7 @@ plugin://plugin.video.sendtokodi/?url=<url-encoded media URL>
 | Parameter | Required | Meaning |
 |---|---|---|
 | `url` | yes | The web page or media URL to resolve, URL-encoded (`https://` becomes `https%3A%2F%2F`). Anything in yt-dlp's [list of supported sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) works, and direct links to media files play as well. Playlist and channel URLs are expanded into Kodi's playlist. |
-| `yt-dlp-options` | no | A URL-encoded JSON object with [yt-dlp options](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/YoutubeDL.py#L200) for this request only, for example credentials or extractor arguments. The legacy key `ydlOpts` is still accepted. See [yt-dlp options per request](#yt-dlp-options-per-request). |
+| `yt-dlp-options` | no | A URL-encoded JSON object with an allowed subset of the [yt-dlp options](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/YoutubeDL.py#L200) for this request only, for example credentials or extractor arguments. The legacy key `ydlOpts` is still accepted. See [yt-dlp options per request](#yt-dlp-options-per-request). |
 | `action` | no | `queue` appends the item to Kodi's playlist instead of playing it. See [Queue instead of play](#queue-instead-of-play). |
 | `title` | with `action=queue` | Label of the queued item, URL-encoded. Without it the URL is shown. `name` is accepted as an alias. |
 
@@ -74,8 +74,8 @@ inside Kodi, so a failing URL is reported on the Kodi screen and in its log, not
 
 ## yt-dlp options per request
 
-`yt-dlp-options` carries a JSON object that is merged into the options yt-dlp runs with, for this request only. Any
-option of yt-dlp's Python API is accepted; the names are those of `YoutubeDL`'s options, not the command line flags.
+`yt-dlp-options` carries a JSON object that is merged into the options yt-dlp runs with, for this request only. The
+names are those of `YoutubeDL`'s options, not the command line flags.
 Typical use is a site login:
 
 ```json
@@ -94,6 +94,13 @@ Typical use is a site login:
 Decoded, the `yt-dlp-options` value is `{"username": "user@email.com", "password": "password with spaces"}`. Options
 that apply to every request belong into the [yt-dlp config file](settings.md#using-a-yt-dlp-config-file) instead.
 Request options win over the config file, and both win over the add-on's own defaults.
+
+A plugin URL can come from anywhere, for example a playlist file, so only options that shape the request or the stream
+choice are accepted: login (`username`, `password`, `videopassword`, `ap_*`), network (`http_headers`, `proxy`,
+`geo_*`, `socket_timeout`, `source_address`, `nocheckcertificate`, retries), extraction (`extractor_args`, `age_limit`,
+`noplaylist`, `playlist_items` and similar) and streams (`format`, `format_sort`, subtitle options). Everything else,
+such as `postprocessors`, `cookiefile` or `outtmpl`, is ignored with a warning in Kodi's log; set those in the config
+file. The full list is `REQUEST_YDL_OPTS` in `core/addon_params.py`.
 
 ## Queue instead of play
 
