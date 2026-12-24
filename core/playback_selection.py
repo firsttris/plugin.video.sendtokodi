@@ -145,10 +145,12 @@ def filter_subtitle_languages(subtitles, languages):
     """Keep the subtitles in languages; "de" also matches "de-DE". No languages keeps all."""
     if not languages:
         return subtitles
+    prefixes = tuple(language.replace('_', '-') + '-' for language in languages)
     return {
         code: variants
         for code, variants in (subtitles or {}).items()
-        if any(str(code).lower() == language or str(code).lower().startswith(language + '-') for language in languages)
+        # Some sites write "de_DE".
+        if (str(code).lower().replace('_', '-') + '-').startswith(prefixes)
     }
 
 

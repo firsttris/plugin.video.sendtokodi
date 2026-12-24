@@ -214,6 +214,9 @@ def limit_playlist_opts(ydl_opts, url, playlist_limit):
     user_options = ('playlist_items', 'playliststart', 'playlistend')
     if playlist_limit <= 0 or any(ydl_opts.get(name) is not None for name in user_options):
         return ydl_opts
+    if ydl_opts.get('playlistreverse') or ydl_opts.get('playlistrandom'):
+        # yt-dlp reorders after cutting, so the wanted start could be cut off.
+        return ydl_opts
     if 'v' in urllib.parse.parse_qs(urllib.parse.urlparse(url).query):
         return ydl_opts
     return dict(ydl_opts, playlistend=playlist_limit)
@@ -237,6 +240,15 @@ def build_download_format(maxwidth, strict_max_resolution, avoided_video_codecs,
     if not can_merge:
         choices.append('bv*+ba')
     return '/'.join(choices)
+
+
+def build_download_opts(maxwidth, strict_max_resolution, avoided_video_codecs, can_merge):
+    """Return the yt-dlp options that make a download follow the stream settings."""
+    opts = {'format': build_download_format(maxwidth, strict_max_resolution, avoided_video_codecs, can_merge)}
+    if strict_max_resolution:
+        # The widest format within the limit, or the narrowest one when all exceed it.
+        opts['format_sort'] = ['width:{}'.format(maxwidth)]
+    return opts
 
 
 def resolve_ytdlp_config_location(handle, get_setting):

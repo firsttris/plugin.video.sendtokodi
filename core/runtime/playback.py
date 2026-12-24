@@ -401,10 +401,15 @@ class FfmpegMissingError(RuntimeError):
 
 
 def ffmpeg_available(ydl_opts):
-    if ydl_opts.get('ffmpeg_location'):
-        return True
     try:
-        return bool(importlib.import_module("yt_dlp.postprocessor.ffmpeg").FFmpegMergerPP().available)
+        merger_class = importlib.import_module("yt_dlp.postprocessor.ffmpeg").FFmpegMergerPP
+        # yt-dlp's own way to pass the location without a downloader.
+        location = merger_class._ffmpeg_location
+        token = location.set(ydl_opts.get('ffmpeg_location'))
+        try:
+            return bool(merger_class().available)
+        finally:
+            location.reset(token)
     except Exception:
         return False
 
