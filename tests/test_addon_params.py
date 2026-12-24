@@ -782,3 +782,23 @@ def test_resolve_avoided_video_codecs_is_empty_by_default():
 
 def test_resolve_avoided_video_codecs_treats_none_as_no_filtering():
     assert resolve_avoided_video_codecs('handle', lambda _handle, _key: 'none') == ()
+
+
+@pytest.mark.parametrize("name", [
+    "postprocessors", "netrc_cmd", "cookiefile", "cookiesfrombrowser", "paths", "outtmpl", "external_downloader",
+    "print_to_file", "download_archive", "cachedir", "enable_file_urls", "js_runtimes", "remote_components",
+    "ffmpeg_location", "plugin_dirs",
+])
+def test_build_ydl_opts_drops_url_options_that_reach_the_device(name):
+    rejected = []
+
+    opts = build_ydl_opts({"ydlOpts": {name: "x", "username": "u"}}, on_rejected=rejected.extend)
+
+    assert opts == {"extract_flat": "in_playlist", "username": "u"}
+    assert rejected == [name]
+
+
+def test_build_ydl_opts_keeps_all_options_of_the_config_file():
+    config = {"postprocessors": [{"key": "Exec"}], "cookiefile": "/c.txt"}
+
+    assert build_ydl_opts({"ydlOpts": {"cookiefile": "/evil"}}, config) == dict(config, extract_flat="in_playlist")
