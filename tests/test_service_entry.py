@@ -80,6 +80,8 @@ class FakeProgress:
 def kodi(monkeypatch, tmp_path):
     calls = []
     extract = {"result": None, "error": None}
+    answers = {"input": "", "yesno": True}
+    settings = {"maxresolution": "1920"}
     # service.py patches datetime.datetime for the whole process; undo it afterwards.
     monkeypatch.setattr(datetime, "datetime", datetime.datetime)
 
@@ -99,10 +101,15 @@ def kodi(monkeypatch, tmp_path):
             LOGWARNING=2,
             LOGERROR=3,
             log=lambda *_args: None,
+            executebuiltin=lambda command: calls.append(("builtin", command)),
         ),
         "xbmcgui": SimpleNamespace(
             ListItem=FakeListItem,
-            Dialog=lambda: SimpleNamespace(notification=notification),
+            Dialog=lambda: SimpleNamespace(
+                notification=notification,
+                input=lambda _heading: answers["input"],
+                yesno=lambda *_args: answers["yesno"],
+            ),
             DialogProgress=FakeProgress,
             DialogProgressBG=FakeProgress,
             NOTIFICATION_INFO="info",
@@ -110,7 +117,7 @@ def kodi(monkeypatch, tmp_path):
             NOTIFICATION_WARNING="warning",
         ),
         "xbmcplugin": SimpleNamespace(
-            getSetting=lambda _handle, key: {"maxresolution": "1920"}.get(key, ""),
+            getSetting=lambda _handle, key: settings.get(key, ""),
             setResolvedUrl=lambda _handle, ok, listitem: calls.append(("resolved", ok, listitem.getPath())),
             SORT_METHOD_NONE="none",
             addSortMethod=lambda *_args: None,
@@ -188,7 +195,12 @@ def kodi(monkeypatch, tmp_path):
             {"__name__": "__main__", "__file__": SERVICE_PATH},
         )
 
+    resume = importlib.import_module("core.resume")
+    monkeypatch.setattr(resume, "_positions_path", lambda: str(tmp_path / "positions.json"))
+
     yield SimpleNamespace(
+        answers=answers,
+        settings=settings,
         calls=calls,
         extract=extract,
         run=run,
@@ -240,6 +252,7 @@ def test_without_parameters_shows_the_history_list(kodi):
     kodi.run("")
 
     assert kodi.calls == [
+        ("addDirectoryItem", PLUGIN_URL + "?action=enter_url", "Enter URL...", False),
         ("addDirectoryItem", PLUGIN_URL + "?action=noop", "No recent playback", True),
         ("addDirectoryItem", PLUGIN_URL + "?action=settings", "Settings", True),
         ("endOfDirectory",),
@@ -252,6 +265,7 @@ def test_history_entries_are_listed_in_file_order(kodi, tmp_path):
     kodi.run("")
 
     assert kodi.calls == [
+        ("addDirectoryItem", PLUGIN_URL + "?action=enter_url", "Enter URL...", False),
         ("addDirectoryItem", PLUGIN_URL + "?action=replay&id=second", "Video", False),
         ("addDirectoryItem", PLUGIN_URL + "?action=replay&id=first", "Video", False),
         ("addDirectoryItem", PLUGIN_URL + "?action=settings", "Settings", True),
@@ -274,9 +288,9 @@ def test_downloaded_entries_are_marked_in_the_list(kodi, monkeypatch, tmp_path):
 
     kodi.run("")
 
-    assert [item.video_info.title for item in items[:2]] == ["Video [downloaded]", "Video"]
+    assert [item.video_info.title for item in items[1:3]] == ["Video [downloaded]", "Video"]
 
-    assert kodi.calls[:2] == [
+    assert kodi.calls[1:3] == [
         ("addDirectoryItem", PLUGIN_URL + "?action=replay&id=done", "Video [downloaded]", False),
         ("addDirectoryItem", PLUGIN_URL + "?action=replay&id=new", "Video", False),
     ]
@@ -287,6 +301,7 @@ def test_settings_action_opens_settings_and_rerenders_the_list(kodi):
 
     assert kodi.calls == [
         ("openSettings",),
+        ("addDirectoryItem", PLUGIN_URL + "?action=enter_url", "Enter URL...", False),
         ("addDirectoryItem", PLUGIN_URL + "?action=noop", "No recent playback", True),
         ("addDirectoryItem", PLUGIN_URL + "?action=settings", "Settings", True),
         ("endOfDirectory",),
@@ -345,7 +360,7 @@ def test_a_failed_play_records_nothing(kodi, tmp_path):
 
     kodi.run("?https://example.invalid/broken")
 
-    assert ("notification", "Could not resolve the url, check the log for more info") in kodi.calls
+    assert ("notification", "This site or link is not supported by yt-dlp") in kodi.calls
     assert not _history_file(tmp_path).exists()
 
 
@@ -375,7 +390,7 @@ def test_failed_resolve_reports_and_still_checks_updates(kodi):
     assert kodi.calls == [
         ("configure",),
         ("extract", "https://example.invalid/broken"),
-        ("notification", "Could not resolve the url, check the log for more info"),
+        ("notification", "This site or link is not supported by yt-dlp"),
         ("resolved", False, None),
         ("update",),
     ]
@@ -392,6 +407,8 @@ def test_history_entries_expose_a_download_context_menu(kodi, tmp_path):
     )
     assert entry_item.context_menu_items == [
         ("Download", "RunPlugin({})".format(PLUGIN_URL + "?action=download&id=abc")),
+        ("Remove from history", "RunPlugin({})".format(PLUGIN_URL + "?action=history_remove&id=abc")),
+        ("Clear history", "RunPlugin({})".format(PLUGIN_URL + "?action=history_clear&id=abc")),
     ]
 
 
@@ -473,3 +490,73 @@ def test_download_without_an_id_reports_an_error(kodi):
 
     assert ("notification", "Missing history entry id") in kodi.calls
     assert not [call for call in kodi.calls if call[0] == "download"]
+
+
+def test_enter_url_plays_the_typed_url(kodi):
+    kodi.answers["input"] = " youtube.com/watch?v=a&t=1 "
+
+    kodi.run("?action=enter_url")
+
+    assert kodi.calls == [
+        ("builtin", 'PlayMedia("{}?url=https%3A%2F%2Fyoutube.com%2Fwatch%3Fv%3Da%26t%3D1")'.format(PLUGIN_URL)),
+    ]
+
+
+def test_enter_url_does_nothing_when_cancelled(kodi):
+    kodi.run("?action=enter_url")
+
+    assert kodi.calls == []
+
+
+def test_history_entry_and_its_position_can_be_removed(kodi, tmp_path):
+    _write_history(tmp_path, [_history_entry("a", url="https://a"), _history_entry("b", url="https://b")])
+    (tmp_path / "positions.json").write_text('{"https://a": 100, "https://b": 200}')
+
+    kodi.run("?action=history_remove&id=a")
+
+    assert [entry["id"] for entry in json.loads(_history_file(tmp_path).read_text())["entries"]] == ["b"]
+    assert json.loads((tmp_path / "positions.json").read_text()) == {"https://b": 200}
+    assert kodi.calls == [("builtin", "Container.Refresh")]
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_clear_history_asks_first(kodi, tmp_path, confirmed):
+    _write_history(tmp_path, [_history_entry("a")])
+    kodi.answers["yesno"] = confirmed
+
+    kodi.run("?action=history_clear&id=a")
+
+    assert len(json.loads(_history_file(tmp_path).read_text())["entries"]) == (0 if confirmed else 1)
+
+
+def test_history_can_be_turned_off(kodi, tmp_path):
+    kodi.settings["history_enabled"] = "false"
+    kodi.extract["result"] = _single_video_result()
+
+    kodi.run("?https://example.invalid/watch")
+
+    assert ("resolved", True, "https://example.invalid/video.mp4") in kodi.calls
+    assert not _history_file(tmp_path).exists()
+
+
+def test_replay_plays_the_downloaded_file(kodi, tmp_path, monkeypatch):
+    monkeypatch.setattr(sys.modules["xbmcvfs"], "exists", lambda path: path == "/d/v.mp4")
+    entry_id = importlib.import_module("core.history")._entry_id("https://example.invalid/watch")
+    _write_history(tmp_path, [_history_entry(entry_id, downloaded_at=1, downloaded_path="/d/v.mp4")])
+
+    kodi.run("?action=replay&id=" + entry_id)
+
+    assert kodi.calls == [("resolved", True, "/d/v.mp4"), ("update",)]
+    entry = json.loads(_history_file(tmp_path).read_text())["entries"][0]
+    assert entry["downloaded_path"] == "/d/v.mp4"
+
+
+def test_replay_streams_when_the_downloaded_file_is_gone(kodi, tmp_path):
+    _write_history(tmp_path, [_history_entry("abc", downloaded_at=1, downloaded_path="/d/v.mp4")])
+    kodi.extract["result"] = _single_video_result()
+
+    kodi.run("")
+    assert kodi.calls[1][2] == "Video"
+    kodi.run("?action=replay&id=abc")
+
+    assert ("resolved", True, "https://example.invalid/video.mp4") in kodi.calls

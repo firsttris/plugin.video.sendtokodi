@@ -1,34 +1,44 @@
 # -*- coding: utf-8 -*-
 import sys
 import importlib
+import urllib.parse
 
 import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcplugin
 import xbmcvfs
-from core import dash_builder, history
+from core import dash_builder, history, resume, sponsorblock
 
 from core.addon_params import (
+    build_download_opts,
+    limit_playlist_opts,
     parse_cli_paramstring,
     parse_query_params,
     resolve_queue_request,
     resolve_plugin_invocation,
+    build_queue_item_url,
     build_ydl_opts,
     load_ytdlp_config_options,
     resolve_js_runtime_opts,
     resolve_local_ytdlp_config_path,
     resolve_media_download_settings,
     resolve_dash_httpd_idle_timeout,
-    resolve_avoided_video_codecs,
-    resolve_max_resolution,
     resolve_ytdlp_config_location,
 )
+from core.error_messages import describe_error
+from core.localization import tr
+from core.playback_settings import PlaybackEnvironment, resolve_playback_settings
 from core.runtime.playback import (
     create_list_item_from_video,
+    download_or_stream_result,
     download_result_with_progress,
     extract_result_with_progress,
+    FfmpegMissingError,
+    ffmpeg_available,
     play_playlist_result,
+    publish_page_url,
+    publish_sponsorblock_video_id,
     resolve_downloaded_file_path,
 )
 from core.runtime.actions import (
@@ -114,9 +124,10 @@ except ImportError:
         return False
 
 
-def handle_resolve_failure(handle, set_resolved_false=False):
-    showErrorNotification("Could not resolve the url, check the log for more info")
+def handle_resolve_failure(handle, url, has_js_runtime, set_resolved_false=False):
+    """Report the exception being handled; call it from an except block."""
     import traceback
+    showErrorNotification(tr(describe_error(sys.exc_info()[1], url, has_js_runtime)))
     log(msg=traceback.format_exc(), level=xbmc.LOGERROR)
     if set_resolved_false:
         xbmcplugin.setResolvedUrl(handle, False, listitem=xbmcgui.ListItem())
@@ -137,14 +148,14 @@ def handle_queue_action(plugin_url, paramstring):
 
     playlist = xbmc.PlayList(1)
 
-    queue_url = plugin_url + "?" + request["url"]
+    queue_url = build_queue_item_url(plugin_url, request["url"], paramstring)
     queue_title = request["title"] or request["url"]
     list_item = xbmcgui.ListItem(path=queue_url, label=queue_title)
     list_item.getVideoInfoTag().setTitle(queue_title)
     list_item.setProperty("IsPlayable", "true")
     playlist.add(list_item.getPath(), list_item)
 
-    showInfoNotification("Added to queue: {}".format(queue_title))
+    showInfoNotification(tr("Added to queue: {}", queue_title))
 
     return True
 
@@ -157,7 +168,9 @@ def _resolve_js_runtime_opts(handle):
             # An installed Deno is used right away; updates run after playback started.
             return get_ydl_opts(prefer_installed=True, **kwargs)
 
-        return resolve_js_runtime_opts(handle, get_setting, get_deno_ydl_opts)
+        return resolve_js_runtime_opts(
+            handle, get_setting, get_deno_ydl_opts, translate_path=xbmcvfs.translatePath
+        )
     except Exception as e:
         log("Failed to configure JavaScript runtime: {}".format(str(e)), xbmc.LOGWARNING)
         return {}
@@ -180,9 +193,25 @@ def _load_config_ytdlp_opts(handle, yt_dlp_module):
         )
     # yt-dlp reports invalid configs via optparse errors or SystemExit (e.g. from parser.error).
     except (Exception, SystemExit) as exc:
-        showErrorNotification("Could not load yt-dlp config")
+        showErrorNotification(tr("Could not load yt-dlp config"))
         log("Could not load yt-dlp config: {}".format(exc), xbmc.LOGERROR)
         return None
+
+
+def _apply_download_format(ydl_opts, settings):
+    """Download in the quality of the settings, unless the user chose a format."""
+    if ydl_opts.get('format'):
+        return
+    can_merge = ffmpeg_available(ydl_opts)
+    if not can_merge:
+        log("ffmpeg not found: downloads are limited to files that contain video and audio", xbmc.LOGWARNING)
+    download_opts = build_download_opts(
+        settings.maxwidth, settings.strict_max_resolution, settings.avoided_video_codecs, can_merge
+    )
+    # A sort order set by the user wins.
+    if ydl_opts.get('format_sort'):
+        download_opts.pop('format_sort', None)
+    ydl_opts.update(download_opts)
 
 
 def _apply_media_download_settings(handle, ydl_opts, force=False):
@@ -211,7 +240,7 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
         yt_dlp_module = importlib.import_module("yt_dlp")
         YoutubeDL = yt_dlp_module.YoutubeDL
     except Exception as exc:
-        showErrorNotification("yt-dlp is unavailable")
+        showErrorNotification(tr("yt-dlp is unavailable"))
         log("yt-dlp import failed: {}".format(exc), xbmc.LOGERROR)
         xbmcplugin.setResolvedUrl(handle, False, listitem=xbmcgui.ListItem())
         return
@@ -240,6 +269,8 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
             xbmc.LOGWARNING,
         ),
     )
+    settings = resolve_playback_settings(handle, get_setting)
+    ydl_opts = limit_playlist_opts(ydl_opts, url, settings.playlist_limit)
     if download_only:
         # An explicit download always targets the configured media download
         # folder, whether or not auto-download on play is enabled.
@@ -247,18 +278,19 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
         media_download_enabled = False
     else:
         media_download_enabled = _apply_media_download_settings(handle, ydl_opts)
+    if download_only or media_download_enabled:
+        _apply_download_format(ydl_opts, settings)
 
-    usemanifest = get_setting(handle, "usemanifest") == 'true'
-    usedashbuilder = get_setting(handle, "usedashbuilder") == 'true'
-    askstream = get_setting(handle, "askstream") == 'true'
-    disable_opus_for_audio_only_hls_native = (
-        get_setting(handle, "audio_only_hls_disable_opus_native") == 'true'
-    )
     dash_httpd_idle_timeout_seconds = resolve_dash_httpd_idle_timeout(handle, get_setting)
     dash_builder.DASH_HTTPD_IDLE_TIMEOUT_SECONDS = dash_httpd_idle_timeout_seconds
     log("DASH manifest refresh delay: {}s".format(dash_httpd_idle_timeout_seconds))
-    maxwidth, strict_max_resolution = resolve_max_resolution(handle, get_setting)
-    avoided_video_codecs = resolve_avoided_video_codecs(handle, get_setting)
+    environment = PlaybackEnvironment(
+        ydl_opts=ydl_opts,
+        isa_supports=isa_supports,
+        youtube_dl_cls=YoutubeDL,
+        log=log,
+        show_error_notification=showErrorNotification,
+    )
 
     ydl = YoutubeDL(ydl_opts)
     ydl.add_default_info_extractors()
@@ -270,9 +302,9 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
                 _download_result(ydl, result, history_id, log)
                 return
             if media_download_enabled and 'entries' not in result:
-                result = download_result_with_progress(ydl, result)
+                result = download_or_stream_result(ydl, result, log)
         except Exception:
-            handle_resolve_failure(handle, set_resolved_false=True)
+            handle_resolve_failure(handle, url, bool(ydl_opts.get('js_runtimes')), set_resolved_false=True)
             return
 
     playback_meta = {}
@@ -280,6 +312,9 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
     def capture_playback_meta(meta):
         playback_meta.clear()
         playback_meta.update(meta)
+
+    def resolve_current_item(list_item):
+        xbmcplugin.setResolvedUrl(handle, list_item is not None, listitem=list_item or xbmcgui.ListItem())
 
     if 'entries' in result:
         try:
@@ -290,53 +325,36 @@ def play(plugin_url, handle, paramstring, url_override=None, download_only=False
                 plugin_url,
                 paramstring,
                 media_download_enabled,
-                ydl_opts,
-                usemanifest,
-                usedashbuilder,
-                maxwidth,
-                strict_max_resolution,
-                askstream,
-                disable_opus_for_audio_only_hls_native,
-                isa_supports,
-                YoutubeDL,
-                log,
-                showErrorNotification,
+                settings,
+                environment,
                 playback_meta_sink=capture_playback_meta,
+                resolve_current_item=resolve_current_item,
             )
         except Exception:
-            handle_resolve_failure(handle)
+            handle_resolve_failure(handle, url, bool(ydl_opts.get('js_runtimes')), set_resolved_false=True)
             return
-        _record_playback(playback_meta)
+        _record_playback(handle, playback_meta)
     else:
         try:
             list_item = create_list_item_from_video(
-                result,
-                ydl_opts,
-                usemanifest,
-                usedashbuilder,
-                maxwidth,
-                strict_max_resolution,
-                askstream,
-                disable_opus_for_audio_only_hls_native,
-                isa_supports,
-                YoutubeDL,
-                log,
-                showErrorNotification,
-                avoided_video_codecs=avoided_video_codecs,
-                playback_meta_sink=capture_playback_meta,
+                result, settings, environment, playback_meta_sink=capture_playback_meta
             )
             xbmcplugin.setResolvedUrl(handle, True, listitem=list_item)
         except Exception:
-            handle_resolve_failure(handle, set_resolved_false=True)
+            handle_resolve_failure(handle, url, bool(ydl_opts.get('js_runtimes')), set_resolved_false=True)
             return
-        _record_playback(playback_meta)
+        _record_playback(
+            handle, playback_meta, resolve_downloaded_file_path(result) if media_download_enabled else None
+        )
 
 
-def _record_playback(playback_meta):
-    """Record a successful playback in the history."""
-    if not playback_meta.get('webpage_url'):
+def _record_playback(handle, playback_meta, downloaded_path=None):
+    """Record a successful playback in the history, unless the user turned that off."""
+    if not playback_meta.get('webpage_url') or get_setting(handle, 'history_enabled') == 'false':
         return
-    history.record(playback_meta)
+    history_id = history.record(playback_meta)
+    if downloaded_path and xbmcvfs.exists(downloaded_path):
+        history.mark_downloaded(history_id, path=downloaded_path)
 
 
 def _download_result(ydl, result, history_id, log):
@@ -346,25 +364,29 @@ def _download_result(ydl, result, history_id, log):
     require per-entry handling.
     """
     if 'entries' in result:
-        showErrorNotification("Playlists cannot be downloaded yet")
+        showErrorNotification(tr("Playlists cannot be downloaded yet"))
         log("Download refused for a playlist result", xbmc.LOGWARNING)
         return
     try:
         result = download_result_with_progress(ydl, result)
+    except FfmpegMissingError as exc:
+        log(str(exc), xbmc.LOGERROR)
+        showErrorNotification(tr("This video can only be downloaded with ffmpeg installed"))
+        return
     except Exception as exc:
         log("Could not download: {}".format(exc), xbmc.LOGERROR)
-        showErrorNotification("Could not download the video, check the log for more info")
+        showErrorNotification(tr("Could not download the video, check the log for more info"))
         return
     downloaded_file_path = resolve_downloaded_file_path(result)
     if not downloaded_file_path:
         log("Download finished but no file path was reported", xbmc.LOGWARNING)
-        showErrorNotification("Could not download the video, check the log for more info")
+        showErrorNotification(tr("Could not download the video, check the log for more info"))
         return
-    showInfoNotification("Downloaded to {}".format(downloaded_file_path))
+    showInfoNotification(tr("Downloaded to {}", downloaded_file_path))
     # A successful download refreshes the entry like a successful play and
     # sets its downloaded_at marker.
     if history_id:
-        history.mark_downloaded(history_id)
+        history.mark_downloaded(history_id, path=downloaded_file_path)
 
 
 def _resolve_action_id(paramstring):
@@ -379,28 +401,68 @@ def _show_history_list(handle, plugin_url):
     """Render the playback history list; always a directory, even when empty."""
     entries = history.list_entries()
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
+    # Neither a folder nor playable: Kodi just runs the action.
+    enter_url_item = xbmcgui.ListItem(tr("Enter URL..."), path=plugin_url + "?action=enter_url")
+    xbmcplugin.addDirectoryItem(handle, enter_url_item.getPath(), enter_url_item, isFolder=False)
     if not entries:
-        empty_item = xbmcgui.ListItem("No recent playback", path=plugin_url + "?action=noop")
+        empty_item = xbmcgui.ListItem(tr("No recent playback"), path=plugin_url + "?action=noop")
         # A folder, so selecting it re-renders the list instead of trying to play it.
         xbmcplugin.addDirectoryItem(handle, empty_item.getPath(), empty_item, isFolder=True)
     for entry in entries:
         title = entry.get('title') or entry.get('url') or ''
-        if entry.get('downloaded_at') is not None:
-            title += " [downloaded]"
+        if entry.get('downloaded_at') is not None and _is_download_present(entry):
+            title = tr("{} [downloaded]", title)
         item = xbmcgui.ListItem(title, path="{}?action=replay&id={}".format(plugin_url, entry['id']))
         item.setProperty("IsPlayable", "true")
         item.addContextMenuItems([
-            ("Download", "RunPlugin({})".format(plugin_url + "?action=download&id=" + entry['id'])),
+            (tr(label), "RunPlugin({}?action={}&id={})".format(plugin_url, action, entry['id']))
+            for label, action in (
+                ("Download", "download"),
+                ("Remove from history", "history_remove"),
+                ("Clear history", "history_clear"),
+            )
         ])
         video_info = item.getVideoInfoTag()
         video_info.setTitle(title)
         if entry.get('thumbnail'):
             item.setArt({"thumb": entry['thumbnail']})
         xbmcplugin.addDirectoryItem(handle, item.getPath(), item, isFolder=False)
-    settings_item = xbmcgui.ListItem("Settings", path=plugin_url + "?action=settings")
+    settings_item = xbmcgui.ListItem(tr("Settings"), path=plugin_url + "?action=settings")
     # A folder: the settings action re-renders the list after the modal dialog.
     xbmcplugin.addDirectoryItem(handle, settings_item.getPath(), settings_item, isFolder=True)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
+
+
+def _is_download_present(entry):
+    # Entries marked before the path was stored cannot be checked.
+    path = entry.get('downloaded_path')
+    return not path or xbmcvfs.exists(path)
+
+
+def _handle_enter_url_action(plugin_url):
+    url = (xbmcgui.Dialog().input(tr("Enter URL...")) or '').strip()
+    if not url:
+        return
+    if '://' not in url:
+        url = 'https://' + url
+    item_url = plugin_url + '?' + urllib.parse.urlencode({'url': url})
+    xbmc.executebuiltin('PlayMedia("{}")'.format(item_url))
+
+
+def _handle_history_remove_action(history_id):
+    entry = history.get(history_id)
+    if entry is not None:
+        history.remove(history_id)
+        resume.forget(entry['url'])
+    xbmc.executebuiltin('Container.Refresh')
+
+
+def _handle_history_clear_action():
+    if not xbmcgui.Dialog().yesno("SendToKodi", tr("Clear the whole playback history?")):
+        return
+    history.clear()
+    resume.clear()
+    xbmc.executebuiltin('Container.Refresh')
 
 
 def _handle_settings_action(handle, plugin_url):
@@ -413,17 +475,38 @@ def _handle_replay_action(handle, plugin_url, paramstring, history_id):
     """Play a history entry: its page url goes through the normal resolve path."""
     entry = history.get(history_id)
     if entry is None:
-        showErrorNotification("Unknown history entry")
+        showErrorNotification(tr("Unknown history entry"))
         xbmcplugin.setResolvedUrl(handle, False, listitem=xbmcgui.ListItem())
         return
+    if _play_downloaded_file(handle, entry):
+        return
     play(plugin_url, handle, paramstring, url_override=entry['url'])
+
+
+def _play_downloaded_file(handle, entry):
+    """Play the local copy of a history entry; False when there is none."""
+    path = entry.get('downloaded_path')
+    if not path or not xbmcvfs.exists(path):
+        return False
+    log("Playing the downloaded file {}".format(path))
+    title = entry.get('title') or entry['url']
+    list_item = xbmcgui.ListItem(title, path=path)
+    info = list_item.getMusicInfoTag() if entry.get('kind') == 'audio' else list_item.getVideoInfoTag()
+    info.setTitle(title)
+    if entry.get('thumbnail'):
+        list_item.setArt({"thumb": entry['thumbnail']})
+    publish_page_url(entry['url'], list_item, log)
+    publish_sponsorblock_video_id(sponsorblock.youtube_video_id_from_url(entry['url']), list_item, log)
+    xbmcplugin.setResolvedUrl(handle, True, listitem=list_item)
+    _record_playback(handle, dict(entry, webpage_url=entry['url']))
+    return True
 
 
 def _handle_download_action(handle, plugin_url, paramstring, history_id):
     """Download the video of a history entry without playing it."""
     entry = history.get(history_id)
     if entry is None:
-        showErrorNotification("Unknown history entry")
+        showErrorNotification(tr("Unknown history entry"))
         return
     play(
         plugin_url,
@@ -466,10 +549,19 @@ def main(argv):
     if action == 'noop':
         _show_history_list(handle, plugin_url)
         return
+    if action == 'enter_url':
+        _handle_enter_url_action(plugin_url)
+        return
+    if action == 'history_remove':
+        _handle_history_remove_action(_resolve_action_id(paramstring))
+        return
+    if action == 'history_clear':
+        _handle_history_clear_action()
+        return
     if action == 'replay':
         history_id = _resolve_action_id(paramstring)
         if not history_id:
-            showErrorNotification("Missing history entry id")
+            showErrorNotification(tr("Missing history entry id"))
             xbmcplugin.setResolvedUrl(handle, False, listitem=xbmcgui.ListItem())
             return
         try:
@@ -480,7 +572,7 @@ def main(argv):
     if action == 'download':
         history_id = _resolve_action_id(paramstring)
         if not history_id:
-            showErrorNotification("Missing history entry id")
+            showErrorNotification(tr("Missing history entry id"))
             return
         try:
             _handle_download_action(handle, plugin_url, paramstring, history_id)

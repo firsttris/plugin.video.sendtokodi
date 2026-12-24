@@ -34,8 +34,8 @@ missing, or the client cannot reach Kodi. This page goes from the most common to
 
 ## "Could not resolve the url, check the log for more info"
 
-yt-dlp could not get stream information for the URL. The log has the yt-dlp error right above this message. Typical
-reasons:
+yt-dlp could not get stream information for the URL. For common causes the notification names the reason, such as *This
+video is private*. The log has the yt-dlp error right above this message. Typical reasons:
 
 | Message in the log | Cause and fix |
 |---|---|

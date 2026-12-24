@@ -49,8 +49,9 @@ Add a test for every change in `core`; CI refuses pull requests whose tests fail
 |---|---|
 | `service.py` | Entry point. Parses the request, prepares yt-dlp, resolves, hands the result to Kodi. Everything Kodi-specific that is hard to test lives here. |
 | `addon.xml` | Add-on manifest: ID, dependencies, metadata. The version is written in by the release build. |
-| `resources/settings.xml` | The settings dialog. Labels are string IDs from `resources/language/resource.language.en_gb/strings.po`. |
+| `resources/settings.xml` | The settings dialog. Labels are string IDs from `resources/language/resource.language.en_gb/strings.po`; the German ones are in `resource.language.de_de`. Texts in the code go through `tr()` in `core/localization.py`. |
 | `core/addon_params.py` | Parsing of the plugin URL (`url`, `yt-dlp-options`, `action=queue`, the legacy form), the yt-dlp option merge, the JavaScript runtime choice, reading the settings. |
+| `core/playback_settings.py` | `PlaybackSettings` and `PlaybackEnvironment`: the settings and collaborators every playback path gets. |
 | `core/playback_selection.py` | Chooses the stream to play from yt-dlp's formats: manifest, DASH builder or progressive, resolution cap, headers. |
 | `core/dash_builder.py` | Builds DASH manifests from separate video and audio formats and serves them from a local HTTP server. |
 | `core/runtime/playback.py` | Turns a yt-dlp result into Kodi `ListItem`s: single videos, playlists, subtitles, InputStream Adaptive properties. |

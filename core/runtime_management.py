@@ -3,6 +3,8 @@
 
 import re
 
+from core.localization import tr
+
 
 def version_sort_key(version):
     value = (version or '').strip().lower()
@@ -36,9 +38,9 @@ def build_version_entries(versions, installed_versions, active_version):
     for version in versions:
         flags = []
         if version == active_version:
-            flags.append("active")
+            flags.append(tr("active"))
         if version in installed_versions:
-            flags.append("installed")
+            flags.append(tr("installed"))
 
         label = version
         if flags:
@@ -53,11 +55,11 @@ def build_action_options(selected_version, installed_versions, active_version):
 
     options = []
     if is_installed and not is_active:
-        options.append(("Activate local version", "activate"))
+        options.append((tr("Activate local version"), "activate"))
     if not is_installed:
-        options.append(("Install version", "install"))
+        options.append((tr("Install version"), "install"))
     if is_installed:
-        options.append(("Delete local version", "delete"))
+        options.append((tr("Delete local version"), "delete"))
 
     return options
 

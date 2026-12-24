@@ -802,3 +802,62 @@ def test_build_ydl_opts_keeps_all_options_of_the_config_file():
     config = {"postprocessors": [{"key": "Exec"}], "cookiefile": "/c.txt"}
 
     assert build_ydl_opts({"ydlOpts": {"cookiefile": "/evil"}}, config) == dict(config, extract_flat="in_playlist")
+
+
+def test_queue_item_url_keeps_the_yt_dlp_options():
+    from core.addon_params import build_queue_item_url
+
+    paramstring = "?action=queue&url=https%3A%2F%2Fx.invalid%2Fa%3Fb%3D1&yt-dlp-options=%7B%22username%22%3A%22u%22%7D"
+
+    item_url = build_queue_item_url("plugin://p/", "https://x.invalid/a?b=1", paramstring)
+
+    parsed = parse_cli_paramstring(item_url[len("plugin://p/"):])
+    assert parsed == {"url": "https://x.invalid/a?b=1", "ydlOpts": {"username": "u"}}
+
+
+def test_queue_item_url_without_options_keeps_the_plain_form():
+    from core.addon_params import build_queue_item_url
+
+    assert build_queue_item_url("plugin://p/", "https://x.invalid/a", "?action=queue&url=x") == (
+        "plugin://p/?https://x.invalid/a"
+    )
+
+
+def test_quickjs_path_is_translated_and_must_be_a_file(tmp_path):
+    binary = tmp_path / "qjs"
+    binary.write_text("")
+    binary.chmod(0o755)
+
+    def resolve(path):
+        return resolve_quickjs_opts(
+            1, lambda _handle, _name: path, translate_path=lambda p: p.replace("special://home", str(tmp_path))
+        )
+
+    assert resolve("special://home/qjs")["js_runtimes"] == {"quickjs": {"path": str(binary)}}
+    assert resolve("special://home") == {}
+
+
+@pytest.mark.parametrize("url, opts, expected", [
+    ("https://x.invalid/list", {}, {"playlistend": 200}),
+    ("https://x.invalid/watch?v=a&list=b", {}, {}),
+    ("https://x.invalid/list", {"playlist_items": "5-"}, {"playlist_items": "5-"}),
+])
+def test_limit_playlist_opts(url, opts, expected):
+    from core.addon_params import limit_playlist_opts
+
+    assert limit_playlist_opts(opts, url, 200) == expected
+    assert limit_playlist_opts(opts, url, 0) == opts
+
+
+@pytest.mark.parametrize("strict, avoided, can_merge, expected", [
+    (True, ("av01",), True, (
+        "bv*[width<=?1920][vcodec!^=?av01]+ba/b[width<=?1920][vcodec!^=?av01]"
+        "/bv*[width<=?1920]+ba/b[width<=?1920]/bv*+ba/b"
+    )),
+    (True, (), False, "b[width<=?1920]/b/bv*+ba"),
+    (False, ("not a codec]",), True, "bv*+ba/b"),
+])
+def test_build_download_format(strict, avoided, can_merge, expected):
+    from core.addon_params import build_download_format
+
+    assert build_download_format(1920, strict, avoided, can_merge) == expected

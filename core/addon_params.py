@@ -13,6 +13,7 @@ DEFAULT_DENO_VERSION = 'latest'
 DEFAULT_JS_RUNTIME_MODE = 'auto'
 DEFAULT_DASH_HTTPD_IDLE_TIMEOUT_SECONDS = 120
 DEFAULT_MAX_RESOLUTION = 1920
+DEFAULT_PLAYLIST_LIMIT = 200
 # -1 lifts the strict limit; the width is then only a preference.
 UNLIMITED_MAX_RESOLUTION = -1
 UNLIMITED_MAX_WIDTH = 7680
@@ -133,6 +134,14 @@ def resolve_queue_request(paramstring):
     }
 
 
+def build_queue_item_url(plugin_url, target_url, paramstring):
+    """Return the plugin url of a queued item; yt-dlp options of the request stay attached."""
+    parsed_query = parse_query_params(paramstring)
+    if parsed_query.get(YT_DLP_OPTIONS_QUERY_PARAM) or parsed_query.get(LEGACY_YDL_OPTS_QUERY_PARAM):
+        return build_flat_playlist_item_url(plugin_url, target_url, paramstring)
+    return plugin_url + "?" + target_url
+
+
 def build_flat_playlist_item_url(plugin_url, video_url, paramstring):
     parsed_query = parse_query_params(paramstring)
     if parsed_query.get('url', [None])[0]:
@@ -194,6 +203,52 @@ def build_ydl_opts(parsed_params, additional_opts=None, deno_opts=None, on_rejec
     if deno_opts:
         ydl_opts.update(deno_opts)
     return ydl_opts
+
+
+def limit_playlist_opts(ydl_opts, url, playlist_limit):
+    """Let yt-dlp list only the first playlist_limit entries of a playlist.
+
+    A url that names a video inside its playlist (v=...) is listed completely, since the
+    video can be anywhere in it. Playlist options set by the user are kept.
+    """
+    user_options = ('playlist_items', 'playliststart', 'playlistend')
+    if playlist_limit <= 0 or any(ydl_opts.get(name) is not None for name in user_options):
+        return ydl_opts
+    if ydl_opts.get('playlistreverse') or ydl_opts.get('playlistrandom'):
+        # yt-dlp reorders after cutting, so the wanted start could be cut off.
+        return ydl_opts
+    if 'v' in urllib.parse.parse_qs(urllib.parse.urlparse(url).query):
+        return ydl_opts
+    return dict(ydl_opts, playlistend=playlist_limit)
+
+
+def build_download_format(maxwidth, strict_max_resolution, avoided_video_codecs, can_merge):
+    """Return the yt-dlp format for a download that follows the stream settings.
+
+    Without ffmpeg yt-dlp cannot join separate video and audio, so files that contain
+    both are preferred. Each preference falls back to whatever the site offers; the
+    caller checks whether that result can be downloaded.
+    """
+    limits = '[width<=?{}]'.format(maxwidth) if strict_max_resolution else ''
+    codecs = ''.join('[vcodec!^=?{}]'.format(codec) for codec in avoided_video_codecs if re.fullmatch(r'[\w.-]+', codec))
+    best = ['bv*{0}+ba/b{0}', 'b{0}'][0 if can_merge else 1]
+    choices = []
+    for filters in (limits + codecs, limits, ''):
+        choice = best.format(filters)
+        if choice not in choices:
+            choices.append(choice)
+    if not can_merge:
+        choices.append('bv*+ba')
+    return '/'.join(choices)
+
+
+def build_download_opts(maxwidth, strict_max_resolution, avoided_video_codecs, can_merge):
+    """Return the yt-dlp options that make a download follow the stream settings."""
+    opts = {'format': build_download_format(maxwidth, strict_max_resolution, avoided_video_codecs, can_merge)}
+    if strict_max_resolution:
+        # The widest format within the limit, or the narrowest one when all exceed it.
+        opts['format_sort'] = ['width:{}'.format(maxwidth)]
+    return opts
 
 
 def resolve_ytdlp_config_location(handle, get_setting):
@@ -259,11 +314,14 @@ def resolve_js_runtime_mode(handle, get_setting):
 def resolve_quickjs_opts(
     handle,
     get_setting,
-    path_exists=os.path.exists,
+    path_exists=os.path.isfile,
     is_executable=os.access,
     access_flag=os.X_OK,
+    translate_path=lambda path: path,
 ):
     quickjs_path = (get_setting(handle, 'quickjs_path') or '').strip()
+    if quickjs_path:
+        quickjs_path = translate_path(quickjs_path)
     if not quickjs_path:
         return {}
     if not path_exists(quickjs_path):
@@ -282,9 +340,10 @@ def resolve_js_runtime_opts(
     get_setting,
     get_deno_ydl_opts,
     get_machine=platform.machine,
-    path_exists=os.path.exists,
+    path_exists=os.path.isfile,
     is_executable=os.access,
     access_flag=os.X_OK,
+    translate_path=lambda path: path,
 ):
     runtime_mode = resolve_js_runtime_mode(handle, get_setting)
 
@@ -300,6 +359,7 @@ def resolve_js_runtime_opts(
         path_exists=path_exists,
         is_executable=is_executable,
         access_flag=access_flag,
+        translate_path=translate_path,
     )
 
     if runtime_mode == 'quickjs':
@@ -379,6 +439,23 @@ def resolve_avoided_video_codecs(handle, get_setting):
     if raw_value.lower() in ('', 'none'):
         return ()
     return tuple(entry.strip().lower() for entry in raw_value.split(',') if entry.strip())
+
+
+def _resolve_language_list(raw_value):
+    return tuple(entry.strip().lower() for entry in (raw_value or '').split(',') if entry.strip())
+
+
+def resolve_subtitle_languages(handle, get_setting):
+    """Return the subtitle languages to load; empty means all of them."""
+    return _resolve_language_list(get_setting(handle, "subtitle_languages"))
+
+
+def resolve_playlist_limit(handle, get_setting):
+    """Return the most playlist entries to queue; 0 means no limit."""
+    try:
+        return max(0, int(get_setting(handle, "playlist_limit")))
+    except (TypeError, ValueError):
+        return DEFAULT_PLAYLIST_LIMIT
 
 
 def resolve_max_resolution(handle, get_setting):

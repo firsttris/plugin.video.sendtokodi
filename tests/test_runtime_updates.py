@@ -238,3 +238,39 @@ def test_deno_update_migrates_legacy_flat_install(monkeypatch, tmp_path):
     monkeypatch.setattr(deno_manager, "_download_deno", fake_download)
 
     assert deno_manager.update_installed_runtime() == "v2.8.0"
+
+
+def _use_installed_dirs(manager, tmp_path, monkeypatch, versions):
+    find = {version: str(tmp_path / version) for version in versions}
+    monkeypatch.setattr(manager, "_find_runtime_for_version", find.get)
+
+
+@pytest.mark.parametrize("name, manager", [("ytdlp", ytdlp_manager), ("deno", deno_manager)])
+@pytest.mark.parametrize("newest, stays", [(False, True), (True, False)])
+def test_an_older_version_chosen_by_hand_survives_the_automatic_update(
+    actions, monkeypatch, tmp_path, name, manager, newest, stays
+):
+    _use_installed_dirs(manager, tmp_path, monkeypatch, ["1.0", "2.0"])
+    monkeypatch.setattr(manager, "_resolve_latest_version", lambda **_k: "2.0")
+    monkeypatch.setattr(actions, "_choose_runtime_version", lambda *_a: ("1.0", "activate", newest))
+    # Only the tested runtime updates.
+    actions.settings["deno_autodownload" if name == "ytdlp" else "ytdlp_autodownload"] = "false"
+
+    actions._open_select_version_dialog(name, 0, None, lambda *_a: None, lambda *_a: None, lambda *_a: None)
+    actions.update_runtimes_after_playback(0, lambda *_a: None)
+
+    assert manager._find_installed_runtime()[0] == ("1.0" if stays else "2.0")
+
+
+def test_update_now_resumes_automatic_updates(actions, monkeypatch, tmp_path):
+    _use_installed_dirs(ytdlp_manager, tmp_path, monkeypatch, ["1.0", "2.0"])
+    monkeypatch.setattr(ytdlp_manager, "_resolve_latest_version", lambda **_k: "2.0")
+    ytdlp_manager.activate_installed_version("1.0")
+    ytdlp_manager.pin_version("1.0")
+    assert ytdlp_manager.is_active_version_pinned()
+
+    actions._update_runtime_now("ytdlp", 0, lambda _t, _m, run: run(), lambda *_a: None, lambda *_a: None)
+
+    assert ytdlp_manager._read_installed_version() == "2.0"
+    ytdlp_manager.activate_installed_version("1.0")
+    assert not ytdlp_manager.is_active_version_pinned()

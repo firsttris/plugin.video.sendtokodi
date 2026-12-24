@@ -15,8 +15,12 @@ add-on from *Add-ons → Video add-ons*. Some settings are only visible at Kodi'
 
 | Setting | Default | What it does |
 |---|---|---|
+| **Keep a playback history** | on | Lists what you played when you open the add-on. When off, nothing new is recorded and videos do not resume; existing entries stay until you clear them. See [Playback history](usage.md#playback-history). |
+| **Continue videos where they were stopped** | on | A video you stopped halfway continues there the next time you send or replay it. Needs the playback history. |
 | **Auto-download resolved media before playback** | off | Downloads the media file to disk first and plays the local file afterwards. For unstable connections, expiring streams or keeping a copy. A playlist is downloaded video by video as it plays. See [Downloading instead of streaming](usage.md#downloading-instead-of-streaming). |
-| **Media download path** (Advanced) | `special://profile/addon_data/plugin.video.sendtokodi/downloads` | Folder for the downloaded files. Any Kodi path works, including network shares. Only shown when auto-download is on. |
+| **Media download path** (Advanced) | `special://profile/addon_data/plugin.video.sendtokodi/downloads` | Folder for the downloaded files. It must be on this device or a share mounted by the operating system; Kodi paths such as `smb://` do not work. Only shown when auto-download is on. |
+| **Maximum number of playlist entries** (Advanced) | 200 | Most entries of a playlist or channel that are put into Kodi's playlist. Large playlists start faster with a limit. *All* removes it. A link to a video inside a playlist always starts at that video. |
+| **Load only these subtitle languages** (Advanced) | empty | Language codes separated by commas, for example `en,de`. Playback waits for the subtitle downloads, so naming your languages makes videos with many translations start faster. `de` includes `de-DE`. Empty loads all. |
 | **Enable legacy Python embed workarounds** (Expert) | off | Compatibility patch for a `stderr` quirk of Kodi's embedded Python on some old builds. Keep it off unless a traceback in the log mentions `isatty`. |
 
 ## JavaScript Runtime
@@ -27,11 +31,11 @@ use [QuickJS](https://bellard.org/quickjs/) as a lighter alternative.
 
 | Setting | Default | What it does |
 |---|---|---|
-| **JavaScript runtime mode** | `auto` | `auto`: Deno where available, QuickJS on ARMv7 devices when a QuickJS path is set. `deno`: always Deno. `quickjs`: always the QuickJS binary from the path below. `disabled`: no JavaScript runtime; YouTube will not play. |
-| **QuickJS binary path** (Advanced) | empty | Path to a `qjs` executable. Only shown in `quickjs` mode. Needed on ARMv7 devices (Raspberry Pi 2 and 3 with a 32-bit OS), for which Deno has no build. See [ARMv7 devices](troubleshooting.md#armv7-devices-raspberry-pi-2-and-3-32-bit). |
+| **JavaScript runtime mode** | `Auto` | `auto`: Deno where available, QuickJS on ARMv7 devices when a QuickJS path is set. `deno`: always Deno. `quickjs`: always the QuickJS binary from the path below. `disabled`: no JavaScript runtime; YouTube will not play. |
+| **QuickJS binary path** (Advanced) | empty | Path to a `qjs` executable. Shown in `quickjs` and `auto` mode. Needed on ARMv7 devices (Raspberry Pi 2 and 3 with a 32-bit OS), for which Deno has no build. See [ARMv7 devices](troubleshooting.md#armv7-devices-raspberry-pi-2-and-3-32-bit). |
 | **Auto-update Deno JavaScript runtime** | on | Downloads Deno when missing and checks for new releases every six hours. |
 | **Installed Deno version** | | Read-only display of the installed version. |
-| **Manage Deno version** | | Opens a list of the latest 20 Deno releases plus the versions already installed. Choose one to install or activate it; installed versions can be deleted from the same list. Up to three installed versions are kept. |
+| **Manage Deno version** | | Opens a list of the latest 20 Deno releases plus the versions already installed. Choose one to install or activate it; installed versions can be deleted from the same list. Up to two installed versions are kept, since each takes over 100 MB. As with yt-dlp, an older version you choose stays active until you update it. |
 | **Update Deno now** | | Checks for the latest release and installs it immediately. |
 
 ## yt-dlp
@@ -44,7 +48,7 @@ so the add-on keeps its own copy and updates it independently of add-on releases
 | **yt-dlp release channel** | `Stable` | `Stable` uses the official yt-dlp releases. `Nightly` uses the [nightly builds](https://github.com/yt-dlp/yt-dlp-nightly-builds) of yt-dlp's master branch, which often contain site fixes (for YouTube in particular) weeks before the next stable release. `System` uses a yt-dlp that is already importable by Kodi's Python, for example a distribution package, and downloads nothing. A channel switch takes effect with the next download; until then **Installed yt-dlp version** keeps showing the version in use. |
 | **Auto-update yt-dlp** | on | Downloads yt-dlp when missing and checks for new releases of the chosen channel every six hours. When off, the add-on asks once per day whether to download a missing yt-dlp. |
 | **Installed yt-dlp version** | | Read-only display of the version in use. For the `System` channel this is the version Kodi's Python imports. |
-| **Manage yt-dlp version** | | Opens a list of the latest 20 releases of the chosen channel plus the installed versions. Choose one to install or activate it; installed versions can be deleted. Up to three installed versions are kept, so you can go back to an older one when a new release breaks a site. |
+| **Manage yt-dlp version** | | Opens a list of the latest 20 releases of the chosen channel plus the installed versions. Choose one to install or activate it; installed versions can be deleted. Up to three installed versions are kept, so you can go back to an older one when a new release breaks a site. An older version you choose here stays active: automatic updates pause until you choose the newest version, press *Update yt-dlp now* or switch the release channel. |
 | **Update yt-dlp now** | | Checks for the latest release of the chosen channel and installs it immediately. |
 | **yt-dlp config file** | empty | Optional path to a [yt-dlp configuration file](https://github.com/yt-dlp/yt-dlp#configuration), in yt-dlp's own format: one command line option per line, for example `--cookies`, `--extractor-args` or `--socket-timeout`. Only the options set in this file are applied; yt-dlp's default config locations are not read. Files on network sources (`smb://`, `nfs://`) are copied locally before loading. See [Using a yt-dlp config file](#using-a-yt-dlp-config-file). |
 

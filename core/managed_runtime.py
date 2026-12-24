@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.request
 
+from core.localization import tr
 from core.runtime_management import select_versions_to_prune, sort_versions_descending
 from core.runtime_update_state import (
     apply_failure_state,
@@ -145,13 +146,15 @@ def delete_installed_version(
     return True
 
 
-def prune_old_versions(keep_version, installed_versions, runtime_dir, log_info, warn, runtime_label):
+def prune_old_versions(
+    keep_version, installed_versions, runtime_dir, log_info, warn, runtime_label, max_versions=MAX_INSTALLED_VERSIONS
+):
     versions_newest_first = sorted(
         installed_versions,
         key=lambda version: os.path.getmtime(runtime_dir(version)),
         reverse=True,
     )
-    for version in select_versions_to_prune(versions_newest_first, keep_version, MAX_INSTALLED_VERSIONS):
+    for version in select_versions_to_prune(versions_newest_first, keep_version, max_versions):
         try:
             shutil.rmtree(runtime_dir(version))
             log_info("Removed old {} version {}".format(runtime_label, version))
@@ -281,7 +284,7 @@ def download_with_progress(url, destination, runtime_label, version, show_progre
             import xbmcgui
 
             progress = xbmcgui.DialogProgressBG()
-            progress.create("SendToKodi", "Downloading {} {}...".format(runtime_label, version))
+            progress.create("SendToKodi", tr("Downloading {} {}...", runtime_label, version))
         except Exception:
             progress = None
 
@@ -302,7 +305,8 @@ def download_with_progress(url, destination, runtime_label, version, show_progre
                 if progress is not None and total > 0:
                     progress.update(
                         int(downloaded * 100 / total),
-                        "Downloading {} {} ({}/{} MB)...".format(
+                        tr(
+                            "Downloading {} {} ({}/{} MB)...",
                             runtime_label,
                             version,
                             downloaded // (1024 * 1024),

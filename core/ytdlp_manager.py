@@ -181,6 +181,31 @@ def _clear_installed_version():
     managed_runtime.clear_version_file(_installed_version_file())
 
 
+def _pinned_version_file():
+    return os.path.join(_addon_data_dir(), "ytdlp_pinned_version.txt")
+
+
+def pin_version(version, source=None):
+    """Keep version active until unpin_version() or until another release channel is set."""
+    managed_runtime.write_version_file(_pinned_version_file(), "{} {}".format(version, source or "").strip(), _warn, _RUNTIME_LABEL)
+
+
+def unpin_version():
+    managed_runtime.clear_version_file(_pinned_version_file())
+
+
+def is_active_version_pinned(source=None):
+    # A pin only counts while its version is installed and active, so a deleted
+    # version never blocks updates.
+    pinned = managed_runtime.read_version_file(_pinned_version_file())
+    if pinned is None:
+        return False
+    version, _separator, pinned_source = pinned.partition(" ")
+    if source and pinned_source and source != pinned_source:
+        return False
+    return version == _find_installed_runtime()[0]
+
+
 def _runtime_path_for_version(version):
     # Runtime path must be the parent directory that contains the yt_dlp package.
     return os.path.join(_versions_dir(), version)

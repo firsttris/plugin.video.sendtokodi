@@ -141,6 +141,19 @@ def _is_non_subtitle_track(language_code, subtitle_list_entry):
     return ext in ('json', 'jsonl')
 
 
+def filter_subtitle_languages(subtitles, languages):
+    """Keep the subtitles in languages; "de" also matches "de-DE". No languages keeps all."""
+    if not languages:
+        return subtitles
+    prefixes = tuple(language.replace('_', '-') + '-' for language in languages)
+    return {
+        code: variants
+        for code, variants in (subtitles or {}).items()
+        # Some sites write "de_DE".
+        if (str(code).lower().replace('_', '-') + '-').startswith(prefixes)
+    }
+
+
 def collect_subtitle_entries(subtitles):
     subtitle_entries = []
     for language_code, subtitle_variants in (subtitles or {}).items():
@@ -252,6 +265,7 @@ def filter_avoided_video_codecs(dash_video, avoided_codecs):
 
 
 def pick_best_dash_video_format(dash_video, maxwidth, avoided_codecs=()):
+    """Return the widest format within maxwidth, or the narrowest one when all exceed it."""
     if not dash_video:
         return None
 
@@ -267,6 +281,10 @@ def pick_best_dash_video_format(dash_video, maxwidth, avoided_codecs=()):
 
     if best_within_limit is not None:
         return best_within_limit
+    known_widths = [format_info for format_info in dash_video if format_info.get('width') is not None]
+    if known_widths:
+        # yt-dlp lists the best format last, min() returns the first of equals.
+        return min(reversed(known_widths), key=lambda format_info: format_info['width'])
     return dash_video[-1]
 
 
@@ -491,7 +509,13 @@ def build_dash_manifest_candidate(
     preferred_video_format=None,
     preferred_video_format_id=None,
     preferred_video_url=None,
+    select_fallback_video=None,
 ):
+    """Build and serve a DASH manifest; a refresh rebuilds it from a fresh result.
+
+    A refresh keeps the preferred video format. When none is given or it is gone,
+    select_fallback_video(formats) returns the formats to use, by default all of them.
+    """
     def build_manifest_bytes():
         refreshed_duration = duration
         refreshed_dash_video = dash_video
@@ -508,16 +532,25 @@ def build_dash_manifest_candidate(
             refreshed_have_video, refreshed_have_audio, refreshed_dash_video, refreshed_dash_audio = analyze_formats(
                 fresh_result.get('formats', [])
             )
-            refreshed_dash_video = filter_preferred_dash_video_formats(
-                refreshed_dash_video,
-                preferred_format_url=preferred_video_url,
-                preferred_format_id=preferred_video_format_id,
+            has_preferred_video = any(
+                (preferred_video_format_id is not None and fmt.get('format_id') == preferred_video_format_id)
+                or (preferred_video_url is not None and fmt.get('url') == preferred_video_url)
+                for fmt in refreshed_dash_video
             )
+            if has_preferred_video or select_fallback_video is None:
+                refreshed_dash_video = filter_preferred_dash_video_formats(
+                    refreshed_dash_video,
+                    preferred_format_url=preferred_video_url,
+                    preferred_format_id=preferred_video_format_id,
+                )
+            else:
+                refreshed_dash_video = select_fallback_video(refreshed_dash_video)
 
         refreshed_builder = manifest_factory(refreshed_duration)
         refreshed_preferred_video = preferred_video_format
         if refreshed_dash_video:
-            refreshed_preferred_video = refreshed_dash_video[0]
+            # yt-dlp lists the best format last, as for the first manifest.
+            refreshed_preferred_video = refreshed_dash_video[-1]
         refreshed_result = add_dash_formats_to_builder(
             refreshed_builder,
             refreshed_dash_video,
@@ -613,6 +646,30 @@ def find_playlist_start_index(url, entries):
             return i
 
     return None
+
+
+def flatten_playlist_entries(entries):
+    """Return the entries with nested playlists replaced by their own entries.
+
+    A YouTube channel url yields one playlist per tab (videos, shorts, live).
+    """
+    flat_entries = []
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        if 'entries' in entry:
+            flat_entries.extend(flatten_playlist_entries(entry['entries']))
+        else:
+            flat_entries.append(entry)
+    return flat_entries
+
+
+def limit_playlist_entries(entries, start_index, limit):
+    """Return (entries, start index) with at most limit entries, always including the start."""
+    if limit <= 0 or len(entries) <= limit:
+        return entries, start_index
+    first = 0 if start_index < limit else start_index
+    return entries[first:first + limit], start_index - first
 
 
 def split_playlist_entries(entries, start_index):
@@ -801,6 +858,13 @@ def select_playback_source(
                 preferred_dash_video = selected_dash_video
                 if preferred_dash_video is None and dash_video:
                     preferred_dash_video = dash_video[-1]
+
+                def select_refreshed_video(formats):
+                    formats = filter_avoided_video_codecs(formats, avoided_video_codecs)
+                    if strict_max_resolution and formats:
+                        return [pick_best_dash_video_format(formats, maxwidth)]
+                    return formats
+
                 dash_result = build_dash_manifest_candidate(
                     result.get('duration', "0"),
                     [selected_dash_video] if selected_dash_video is not None else dash_video,
@@ -811,8 +875,12 @@ def select_playback_source(
                     dash_start_httpd,
                     result.get('resolve_fresh_result'),
                     preferred_video_format=preferred_dash_video,
-                    preferred_video_format_id=preferred_dash_video.get('format_id') if preferred_dash_video is not None else None,
-                    preferred_video_url=preferred_dash_video.get('url') if preferred_dash_video is not None else None,
+                    # In adaptive mode there is no single format to keep: the refresh offers all again.
+                    preferred_video_format_id=(
+                        selected_dash_video.get('format_id') if selected_dash_video is not None else None
+                    ),
+                    preferred_video_url=selected_dash_video.get('url') if selected_dash_video is not None else None,
+                    select_fallback_video=select_refreshed_video,
                 )
             dash_source = _dash_manifest_source(dash_result, format_info)
             if dash_source is not None:
@@ -832,7 +900,8 @@ def select_playback_source(
         if raw_candidate['decision'] == 'skip':
             continue
         if raw_candidate['decision'] == 'filtered':
-            if filtered_format is None:
+            # When every format exceeds the limit, the narrowest one comes closest to it.
+            if filtered_format is None or format_info['width'] < filtered_format['width']:
                 filtered_format = format_info
             continue
 

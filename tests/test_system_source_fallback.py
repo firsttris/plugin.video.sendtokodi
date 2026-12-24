@@ -102,7 +102,7 @@ def test_system_source_without_library_only_reports(actions, monkeypatch):
     assert _source_setting_writes(actions.calls) == []
     assert ("yesno",) not in actions.calls
     assert [c for c in actions.calls if c[0] == "notification"] == [
-        ("notification", "System yt-dlp not found (yt-dlp source: system)")
+        ("notification", "System yt-dlp not found")
     ]
     assert any("no yt_dlp package is importable" in msg for msg in log_calls)
 

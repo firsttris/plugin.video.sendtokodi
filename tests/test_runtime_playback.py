@@ -4,6 +4,20 @@ import types
 
 import pytest
 
+from core.playback_settings import PlaybackEnvironment, PlaybackSettings
+
+
+def _environment(isa_supports=lambda _stream: False, **overrides):
+    values = dict(
+        ydl_opts={},
+        isa_supports=isa_supports,
+        youtube_dl_cls=None,
+        log=lambda *_args, **_kwargs: None,
+        show_error_notification=lambda *_args, **_kwargs: None,
+    )
+    values.update(overrides)
+    return PlaybackEnvironment(**values)
+
 
 class DummyInfoTag:
     def __init__(self):
@@ -95,17 +109,8 @@ def test_create_list_item_from_video_appends_headers_for_native_live_hls_manifes
 
     list_item = playback.create_list_item_from_video(
         result=result,
-        ydl_opts={},
-        usemanifest=True,
-        usedashbuilder=False,
-        maxwidth=1920,
-        strict_max_resolution=True,
-        askstream=False,
-        disable_opus_for_audio_only_hls_native=False,
-        isa_supports=lambda stream: stream == 'hls',
-        youtube_dl_cls=None,
-        log=lambda *_args, **_kwargs: None,
-        show_error_notification=lambda *_args, **_kwargs: None,
+        settings=PlaybackSettings(usemanifest=True, usedashbuilder=False, maxwidth=1920, strict_max_resolution=True),
+        environment=_environment(isa_supports=lambda stream: stream == 'hls'),
     )
 
     assert list_item.path == 'https://example.com/master.m3u8|User-Agent=UA'
@@ -137,17 +142,8 @@ def test_create_list_item_from_video_sets_hls_manifest_type_for_isa(monkeypatch)
 
     list_item = playback.create_list_item_from_video(
         result=result,
-        ydl_opts={},
-        usemanifest=True,
-        usedashbuilder=False,
-        maxwidth=1920,
-        strict_max_resolution=True,
-        askstream=False,
-        disable_opus_for_audio_only_hls_native=False,
-        isa_supports=lambda stream: stream == 'hls',
-        youtube_dl_cls=None,
-        log=lambda *_args, **_kwargs: None,
-        show_error_notification=lambda *_args, **_kwargs: None,
+        settings=PlaybackSettings(usemanifest=True, usedashbuilder=False, maxwidth=1920, strict_max_resolution=True),
+        environment=_environment(isa_supports=lambda stream: stream == 'hls'),
     )
 
     assert list_item.properties['inputstream'] == 'inputstream.adaptive'
@@ -175,17 +171,8 @@ def test_create_list_item_from_video_uses_selected_manifest_type_instead_of_url(
 
     list_item = playback.create_list_item_from_video(
         result={'title': 'azure', 'formats': []},
-        ydl_opts={},
-        usemanifest=False,
-        usedashbuilder=False,
-        maxwidth=1920,
-        strict_max_resolution=True,
-        askstream=False,
-        disable_opus_for_audio_only_hls_native=False,
-        isa_supports=lambda _stream: True,
-        youtube_dl_cls=None,
-        log=lambda *_args, **_kwargs: None,
-        show_error_notification=lambda *_args, **_kwargs: None,
+        settings=PlaybackSettings(usemanifest=False, usedashbuilder=False, maxwidth=1920, strict_max_resolution=True),
+        environment=_environment(isa_supports=lambda _stream: True),
     )
 
     assert list_item.properties['inputstream.adaptive.manifest_type'] == 'hls'
@@ -210,17 +197,8 @@ def test_create_list_item_from_video_skips_manifest_type_unknown_to_isa(monkeypa
 
     list_item = playback.create_list_item_from_video(
         result={'title': 'rtmp', 'formats': []},
-        ydl_opts={},
-        usemanifest=False,
-        usedashbuilder=False,
-        maxwidth=1920,
-        strict_max_resolution=True,
-        askstream=False,
-        disable_opus_for_audio_only_hls_native=False,
-        isa_supports=lambda _stream: True,
-        youtube_dl_cls=None,
-        log=lambda *_args, **_kwargs: None,
-        show_error_notification=lambda *_args, **_kwargs: None,
+        settings=PlaybackSettings(usemanifest=False, usedashbuilder=False, maxwidth=1920, strict_max_resolution=True),
+        environment=_environment(isa_supports=lambda _stream: True),
     )
 
     assert list_item.properties['inputstream'] == 'inputstream.adaptive'
@@ -253,17 +231,8 @@ def test_create_list_item_from_video_sets_dash_manifest_type_for_isa(monkeypatch
 
     list_item = playback.create_list_item_from_video(
         result=result,
-        ydl_opts={},
-        usemanifest=False,
-        usedashbuilder=True,
-        maxwidth=1920,
-        strict_max_resolution=True,
-        askstream=False,
-        disable_opus_for_audio_only_hls_native=False,
-        isa_supports=lambda stream: stream == 'mpd',
-        youtube_dl_cls=None,
-        log=lambda *_args, **_kwargs: None,
-        show_error_notification=lambda *_args, **_kwargs: None,
+        settings=PlaybackSettings(usemanifest=False, usedashbuilder=True, maxwidth=1920, strict_max_resolution=True),
+        environment=_environment(isa_supports=lambda stream: stream == 'mpd'),
     )
 
     assert list_item.properties['inputstream.adaptive.manifest_type'] == 'mpd'
@@ -425,17 +394,8 @@ def test_play_playlist_resolves_starting_entry_with_progress(monkeypatch, media_
         'plugin://plugin.video.sendtokodi/',
         '?https://example.invalid/list?v=b',
         media_download_enabled,
-        {},
-        True,
-        True,
-        1920,
-        True,
-        False,
-        True,
-        lambda _stream: False,
-        None,
-        lambda *_a: None,
-        lambda *_a: None,
+        PlaybackSettings(),
+        _environment(),
     )
 
     expected = [
@@ -455,17 +415,8 @@ def test_play_playlist_resolves_starting_entry_with_progress(monkeypatch, media_
 def _create_list_item_for_sponsorblock(playback, result, **extra):
     return playback.create_list_item_from_video(
         result=result,
-        ydl_opts={},
-        usemanifest=False,
-        usedashbuilder=False,
-        maxwidth=1920,
-        strict_max_resolution=True,
-        askstream=False,
-        disable_opus_for_audio_only_hls_native=False,
-        isa_supports=lambda _stream: False,
-        youtube_dl_cls=None,
-        log=lambda *_args, **_kwargs: None,
-        show_error_notification=lambda *_args, **_kwargs: None,
+        settings=PlaybackSettings(usemanifest=False, usedashbuilder=False, maxwidth=1920, strict_max_resolution=True),
+        environment=_environment(isa_supports=lambda _stream: False),
         **extra,
     )
 
@@ -668,3 +619,93 @@ def test_resolve_downloaded_file_path_prefers_requested_downloads(monkeypatch):
     ) == '/media/a.mp4'
     assert playback.resolve_downloaded_file_path({'_filename': '/media/b.mp4'}) == '/media/b.mp4'
     assert playback.resolve_downloaded_file_path({}) is None
+
+
+class _PositionedPlaylist(_FakePlaylist):
+    def __init__(self, items, position):
+        self.items = list(items)
+        self.position = position
+
+    def getposition(self):
+        return self.position
+
+    def size(self):
+        return len(self.items)
+
+    def __getitem__(self, index):
+        return DummyListItem(path=self.items[index])
+
+
+def _play_playlist(monkeypatch, playlist, result, resolve_current_item, extract=None):
+    playback = _load_playback_module(monkeypatch)
+    builtins = []
+    monkeypatch.setattr(playback.xbmc, 'PlayList', lambda _kind: playlist, raising=False)
+    monkeypatch.setattr(playback.xbmc, 'executebuiltin', builtins.append, raising=False)
+    monkeypatch.setattr(playback.xbmcgui, 'DialogProgressBG', lambda: _FakeProgress([]))
+    seen = []
+
+    def fake_list_item(resolved, settings, *_args, **_kwargs):
+        seen.append(settings)
+        return DummyListItem(path='resolved:' + resolved['url'])
+
+    monkeypatch.setattr(playback, 'create_list_item_from_video', fake_list_item)
+    ydl = types.SimpleNamespace(extract_info=extract or (lambda url, download=False: {'url': url}))
+    settings = PlaybackSettings(avoided_video_codecs=('av01',))
+    playback.play_playlist_result(
+        result, 'https://x.invalid/list', ydl, 'plugin://p/', '?https://x.invalid/list', False,
+        settings, _environment(), resolve_current_item=resolve_current_item,
+    )
+    assert seen == [settings]
+    return builtins
+
+
+_TWO_ENTRIES = {'entries': [{'url': 'a'}, {'url': 'b'}]}
+
+
+def test_a_queued_playlist_url_is_expanded_without_losing_the_queue(monkeypatch):
+    playlist = _PositionedPlaylist(['before', 'plugin://p/?https://x.invalid/list', 'after'], 1)
+    resolved = []
+
+    builtins = _play_playlist(monkeypatch, playlist, _TWO_ENTRIES, resolved.append)
+
+    assert playlist.items == ['before', 'plugin://p/?https://x.invalid/list', 'plugin://p/?b', 'after']
+    assert [item.path for item in resolved] == ['resolved:a']
+    assert builtins == []
+
+
+@pytest.mark.parametrize('items, position', [
+    (['plugin://p/?https://x.invalid/list'], 0),
+    (['old', 'other'], 0),
+    (['old', 'other'], -1),
+])
+def test_a_playlist_sent_on_its_own_replaces_the_queue(monkeypatch, items, position):
+    playlist = _PositionedPlaylist(items, position)
+    resolved = []
+
+    builtins = _play_playlist(monkeypatch, playlist, _TWO_ENTRIES, resolved.append)
+
+    assert playlist.items == ['resolved:a', 'plugin://p/?b']
+    assert builtins == ['Playlist.PlayOffset(video,0)']
+    assert resolved == []
+
+
+def test_a_starting_entry_that_is_a_playlist_plays_its_first_video(monkeypatch):
+    results = {'list': {'entries': [{'url': 'v1'}, {'url': 'v2'}]}, 'v1': {'url': 'v1'}}
+
+    playlist = _PositionedPlaylist([], -1)
+    _play_playlist(
+        monkeypatch, playlist, {'entries': [{'url': 'list'}]}, lambda _item: None,
+        extract=lambda url, download=False: results[url],
+    )
+
+    assert playlist.items == ['resolved:v1']
+
+
+def test_separate_streams_are_streamed_when_ffmpeg_is_missing(monkeypatch):
+    playback = _load_playback_module(monkeypatch)
+    monkeypatch.setattr(playback, 'ffmpeg_available', lambda _opts: False)
+    result = {'title': 'Video', 'requested_formats': [{}, {}]}
+
+    with pytest.raises(playback.FfmpegMissingError):
+        playback.download_result_with_progress(_HookYdl(), result)
+    assert playback.download_or_stream_result(_HookYdl(), result, lambda *_args: None) is result

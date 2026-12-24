@@ -33,7 +33,8 @@ from core.runtime_update_state import (
 )
 
 DENO_LATEST_SENTINEL = managed_runtime.LATEST_SENTINEL
-MAX_INSTALLED_VERSIONS = managed_runtime.MAX_INSTALLED_VERSIONS
+# Over 100 MB each, so only the active version and one to go back to.
+MAX_INSTALLED_VERSIONS = 2
 _RUNTIME_LABEL = "Deno"
 
 _LATEST_RELEASE_API = "https://api.github.com/repos/denoland/deno/releases/latest"
@@ -178,6 +179,7 @@ def _prune_old_versions(keep_version):
         _log,
         _warn,
         _RUNTIME_LABEL,
+        max_versions=MAX_INSTALLED_VERSIONS,
     )
 
 
@@ -200,6 +202,26 @@ def _set_installed_version(version):
 
 def _clear_installed_version():
     managed_runtime.clear_version_file(_version_file())
+
+
+def _pinned_version_file():
+    return os.path.join(_addon_data_dir(), "deno_pinned_version.txt")
+
+
+def pin_version(version, source=None):
+    """Keep version active: automatic updates stop until unpin_version()."""
+    managed_runtime.write_version_file(_pinned_version_file(), version, _warn, _RUNTIME_LABEL)
+
+
+def unpin_version():
+    managed_runtime.clear_version_file(_pinned_version_file())
+
+
+def is_active_version_pinned():
+    # A pin only counts while its version is installed and active, so a deleted
+    # version never blocks updates.
+    pinned = managed_runtime.read_version_file(_pinned_version_file())
+    return pinned is not None and pinned == _find_installed_runtime()[0]
 
 
 def _normalize_requested_version(version):

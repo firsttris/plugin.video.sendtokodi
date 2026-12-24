@@ -243,7 +243,7 @@ def test_prune_old_versions_keeps_newest_and_active(monkeypatch, tmp_path):
 
     deno_manager._prune_old_versions("v1")
 
-    assert sorted(os.listdir(tmp_path / "versions")) == ["v1", "v4", "v5"]
+    assert sorted(os.listdir(tmp_path / "versions")) == ["v1", "v5"]
 
 
 def test_get_ydl_opts_returns_empty_when_missing_and_download_disabled(monkeypatch):

@@ -53,8 +53,8 @@ works with any link yt-dlp supports.
 ## From Kodi itself
 
 Opening the add-on in Kodi's add-on list (*Add-ons → Video add-ons → SendToKodi*) opens its playback history; a
-*Settings* entry at the bottom opens the settings. The add-on has no other browsing interface, since it only plays what
-it is given. To play a link from inside Kodi, put it into a playlist or a STRM file as described in
+*Settings* entry at the bottom opens the settings. *Enter URL...* at the top plays a link you type in. The add-on has no
+other browsing interface, since it only plays what it is given. Links can also be put into a playlist or a STRM file, see
 [Playlists and STRM files](#playlists-and-strm-files).
 
 ## What happens on playback
@@ -67,7 +67,7 @@ it is given. To play a link from inside Kodi, put it into a playlist or a STRM f
 3. Title, description and thumbnail from the website appear in Kodi's player info. Subtitles the site offers are
    downloaded and selectable in the player.
 
-If anything fails, a notification *Could not resolve the url* appears and the reason is in Kodi's log; see
+If anything fails, a notification names the likely reason and the details are in Kodi's log; see
 [Troubleshooting](troubleshooting.md).
 
 ## Playback history
@@ -81,8 +81,15 @@ other sent link, so the streams are always fresh.
 
 The context menu of each entry has a **Download** command. It downloads the video into the configured media download
 folder (*Settings → Media → Media download path*) without playing it, then reports the final file path and marks the
-entry as downloaded. A playlist cannot be downloaded yet; the download uses yt-dlp's own behaviour when the file is
+entry as downloaded. Selecting such an entry plays the local file as long as it exists. A playlist cannot be downloaded yet; the download uses yt-dlp's own behaviour when the file is
 already present.
+
+*Remove from history* and *Clear history* are in the same menu; downloaded files stay on disk. To record nothing at all,
+turn off **Keep a playback history** in *Settings → General*.
+
+**Resuming.** A video you stop halfway continues there the next time you send or replay it. The first minute and the last
+5 % do not count, and live streams never resume. Turn off **Continue videos where they were stopped** to always start at
+the beginning.
 
 ## Playlists and the queue
 
@@ -123,8 +130,10 @@ downloaded again on every playback, since the subtitle URLs of most sites expire
 **Auto-download resolved media before playback** in *Settings → General* makes the add-on download the media file
 first and play the local file afterwards. This helps on slow or unstable connections, with streams that expire quickly,
 and when Kodi should keep a copy. A progress dialog shows the download. The target folder is **Media download path**,
-by default `special://profile/addon_data/plugin.video.sendtokodi/downloads`; any Kodi path works, including network
-shares. A playlist is not downloaded as a whole: each video is downloaded when its turn comes.
+by default `special://profile/addon_data/plugin.video.sendtokodi/downloads`. It must be on
+this device or a share mounted by the operating system. The download follows **Maximum resolution** and **Skip DASH video codecs**. Sites such as YouTube keep high
+qualities in separate video and audio files, which need `ffmpeg` to be joined. Most Kodi devices have none; then the
+best ready-made file is taken (on YouTube usually 360p), and a video without one is streamed instead. A playlist is not downloaded as a whole: each video is downloaded when its turn comes.
 
 ## Playlists and STRM files
 

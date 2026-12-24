@@ -59,7 +59,9 @@ holds the logic, split into modules that are tested without Kodi (see [Developme
 4. **Resolve.** `YoutubeDL.extract_info` fetches the page and returns the stream information. A Kodi progress dialog
    is shown meanwhile. With auto-download on, yt-dlp downloads the file now and the local path is used.
 5. **Playlist or single item.** A result with `entries` is a playlist: each entry becomes a playlist item whose path
-   is again a SendToKodi plugin URL, so it resolves when played. A single item goes through stream selection.
+   is again a SendToKodi plugin URL, so it resolves when played. Nested playlists (the tabs of a YouTube channel) are
+   flattened. A playlist URL that waited in Kodi's playlist next to other items is expanded in place instead of
+   replacing them. A single item goes through stream selection.
 6. **Select the stream** and build the `ListItem` for Kodi: path, InputStream Adaptive properties, HTTP headers,
    title, description, thumbnail and subtitles. `xbmcplugin.setResolvedUrl` hands it to the player.
 7. **Check for runtime updates.** With auto-update on, `update_runtimes_after_playback` checks for new yt-dlp and
@@ -74,8 +76,9 @@ runtimes.
 
 - **Where.** `special://profile/addon_data/plugin.video.sendtokodi/ytdlp/versions/<version>/` holds the extracted
   `yt_dlp` package of each installed version, `deno/versions/<version>/` the Deno binary. A version file next to them
-  (`ytdlp_version.txt`, `deno_version.txt`) names the active version. Up to three versions are kept per runtime, so going back after a bad release is one click
-  in *Manage … version*.
+  (`ytdlp_version.txt`, `deno_version.txt`) names the active version. Up to three yt-dlp and two Deno versions are kept, so going back after a bad release is one click
+  in *Manage … version*. A version file `…_pinned_version.txt` records that choice, and automatic updates pause while
+  that version is active.
 - **Sources.** Stable yt-dlp comes from the `yt-dlp.tar.gz` release assets of
   [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp/releases) (very old releases without that asset fall back to the
   tag archive), nightly from the release assets of
@@ -177,6 +180,12 @@ together with the stream path in a property of Kodi's home window. `sponsorblock
 add-on, picks it up when playback starts, asks the [SponsorBlock API](https://wiki.sponsor.ajay.app/w/API_Docs) for the
 segments (by hash prefix, so the server does not learn the video), and seeks over each segment once while the video
 plays. A failing API only costs the skipping, never the playback.
+
+## Resuming
+
+The same service remembers where a video stopped. Together with the stream, the add-on publishes the page URL; the
+service follows the playback time and stores it in `positions.json` in the add-on's data folder (the 100 newest). When
+the same page plays again, it seeks there, unless Kodi already resumed by itself.
 
 ## Files on disk
 

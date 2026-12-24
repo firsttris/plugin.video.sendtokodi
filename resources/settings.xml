@@ -3,26 +3,61 @@
     <section id="plugin.video.sendtokodi">
         <category id="general" label="32000">
             <group id="1">
-                <setting type="boolean" id="enable_legacy_python_workarounds" label="33050">
+                <setting type="boolean" id="enable_legacy_python_workarounds" label="33050" help="36006">
                     <level>2</level>
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
-                <setting type="boolean" id="media_autodownload" label="32040">
+                <setting type="boolean" id="history_enabled" label="32080" help="36000">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting type="boolean" id="resume_enabled" label="32081" help="36001">
+                    <level>0</level>
+                    <default>true</default>
+                    <dependencies>
+                        <dependency type="enable" setting="history_enabled">true</dependency>
+                    </dependencies>
+                    <control type="toggle"/>
+                </setting>
+                <setting type="boolean" id="media_autodownload" label="32040" help="36002">
                     <level>0</level>
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
-                <setting type="string" id="media_download_path" label="32041" parent="media_autodownload">
+                <setting type="string" id="media_download_path" label="32041" help="36003" parent="media_autodownload">
                     <level>1</level>
                     <default>special://profile/addon_data/plugin.video.sendtokodi/downloads</default>
+                    <control type="edit" format="string"/>
+                </setting>
+                <setting type="integer" id="playlist_limit" label="33070" help="36004">
+                    <level>1</level>
+                    <default>200</default>
+                    <constraints>
+                        <options>
+                            <option label="33071">50</option>
+                            <option label="33072">100</option>
+                            <option label="33073">200</option>
+                            <option label="33074">500</option>
+                            <option label="33075">0</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting type="string" id="subtitle_languages" label="33076" help="36005">
+                    <level>1</level>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
                     <control type="edit" format="string"/>
                 </setting>
             </group>
         </category>
         <category id="deno" label="32060">
             <group id="3">
-                <setting type="string" id="js_runtime_mode" label="32064">
+                <setting type="string" id="js_runtime_mode" label="32064" help="36007">
                     <level>0</level>
                     <default>auto</default>
                     <constraints>
@@ -35,16 +70,24 @@
                     </constraints>
                     <control type="spinner" format="string"/>
                 </setting>
-                <setting type="string" id="quickjs_path" label="32063">
+                <setting type="path" id="quickjs_path" label="32063" help="36008">
                     <level>1</level>
-                    <default>special://profile/addon_data/plugin.video.sendtokodi/downloads</default>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                        <writable>false</writable>
+                    </constraints>
                     <dependencies>
-                        <dependency type="visible" setting="js_runtime_mode">quickjs</dependency>
-                        <dependency type="enable" setting="js_runtime_mode">quickjs</dependency>
+                        <dependency type="visible">
+                            <or>
+                                <condition setting="js_runtime_mode" operator="is">quickjs</condition>
+                                <condition setting="js_runtime_mode" operator="is">auto</condition>
+                            </or>
+                        </dependency>
                     </dependencies>
-                    <control type="edit" format="string"/>
+                    <control type="button" format="file"/>
                 </setting>
-                <setting type="boolean" id="deno_autodownload" label="32023">
+                <setting type="boolean" id="deno_autodownload" label="32023" help="36009">
                     <level>0</level>
                     <default>true</default>
                     <control type="toggle"/>
@@ -55,7 +98,7 @@
                     <enable>false</enable>
                     <control type="edit" format="string"/>
                 </setting>
-                <setting id="deno_select_version_action" label="32025" type="action">
+                <setting id="deno_select_version_action" label="32025" help="36010" type="action">
                     <level>0</level>
                     <data>RunPlugin(plugin://plugin.video.sendtokodi/?action=deno_select_version)</data>
                     <control type="button" format="action"/>
@@ -69,7 +112,7 @@
         </category>
         <category id="ytdlp" label="32061">
             <group id="4">
-                <setting type="string" id="ytdlp_source" label="32069">
+                <setting type="string" id="ytdlp_source" label="32069" help="36011">
                     <level>0</level>
                     <default>stable</default>
                     <constraints>
@@ -81,7 +124,7 @@
                     </constraints>
                     <control type="spinner" format="string"/>
                 </setting>
-                <setting type="boolean" id="ytdlp_autodownload" label="32051">
+                <setting type="boolean" id="ytdlp_autodownload" label="32051" help="36012">
                     <level>0</level>
                     <default>true</default>
                     <control type="toggle"/>
@@ -92,7 +135,7 @@
                     <enable>false</enable>
                     <control type="edit" format="string"/>
                 </setting>
-                <setting id="ytdlp_select_version_action" label="32052" type="action">
+                <setting id="ytdlp_select_version_action" label="32052" help="36010" type="action">
                     <level>0</level>
                     <data>RunPlugin(plugin://plugin.video.sendtokodi/?action=ytdlp_select_version)</data>
                     <control type="button" format="action"/>
@@ -102,7 +145,7 @@
                     <data>RunPlugin(plugin://plugin.video.sendtokodi/?action=ytdlp_update_now)</data>
                     <control type="button" format="action"/>
                 </setting>
-                <setting type="path" id="ytdlp_config_location" label="32059">
+                <setting type="path" id="ytdlp_config_location" label="32059" help="36013">
                     <level>0</level>
                     <default></default>
                     <constraints>
@@ -120,37 +163,37 @@
                     <data>RunScript(script.module.inputstreamhelper,info)</data>
                     <control type="button" format="action"/>
                 </setting>
-                <setting type="boolean" id="usemanifest" label="33011">
+                <setting type="boolean" id="usemanifest" label="33011" help="36014">
                     <level>0</level>
                     <default>true</default>
                     <control type="toggle"/>
                 </setting>
-                <setting type="boolean" id="usedashbuilder" label="33020">
+                <setting type="boolean" id="usedashbuilder" label="33020" help="36015">
                     <level>0</level>
                     <default>true</default>
                     <control type="toggle"/>
                 </setting>
-                <setting type="boolean" id="askstream" label="33045">
+                <setting type="boolean" id="askstream" label="33045" help="36016">
                     <level>0</level>
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
-                <setting type="boolean" id="audio_only_hls_disable_opus_native" label="33046">
+                <setting type="boolean" id="audio_only_hls_disable_opus_native" label="33046" help="36017">
                     <level>0</level>
                     <default>true</default>
                     <control type="toggle"/>
                 </setting>
-                <setting type="string" id="dash_httpd_idle_timeout" label="33040" parent="usedashbuilder">
+                <setting type="string" id="dash_httpd_idle_timeout" label="33040" help="36018" parent="usedashbuilder">
                     <level>0</level>
                     <default>120</default>
                     <control type="edit" format="string"/>
                 </setting>
-                <setting type="string" id="avoid_video_codecs" label="33060">
+                <setting type="string" id="avoid_video_codecs" label="33060" help="36019">
                     <level>2</level>
                     <default>none</default>
                     <control type="edit" format="string"/>
                 </setting>
-                <setting id="maxresolution" type="integer" label="33030">
+                <setting id="maxresolution" type="integer" label="33030" help="36020">
                     <level>0</level>
                     <default>1920</default>
                     <constraints>
@@ -170,7 +213,7 @@
         </category>
         <category id="sponsorblock" label="34000">
             <group id="5">
-                <setting type="boolean" id="sponsorblock_enabled" label="34001">
+                <setting type="boolean" id="sponsorblock_enabled" label="34001" help="36021">
                     <level>0</level>
                     <default>false</default>
                     <control type="toggle"/>
