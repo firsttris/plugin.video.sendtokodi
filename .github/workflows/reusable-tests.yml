@@ -12,7 +12,8 @@ on:
         default: coverage-report
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    # The newer runner images have no Python 3.8.
+    runs-on: ${{ matrix.python-version == '3.8' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
