@@ -14,9 +14,9 @@ venv/
 .coverage
 coverage.xml
 htmlcov/
-# MkDocs build (mkdocs build)
-site/
-# Zensical build cache
-.cache/
+# Documentation website (website/)
+website/node_modules/
+website/dist/
+website/.astro/
 .pytest_cache/
 .ruff_cache/

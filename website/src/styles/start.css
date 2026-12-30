@@ -1,0 +1,14 @@
+/* What docs/index.md uses and @speicherstadt/docs does not style */
+
+.sl-markdown-content .showcase-hero .showcase-note {
+  margin: 1.25rem auto 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+
+/* Six cards: three columns on the desktop instead of a half-empty second row */
+@media screen and (min-width: 60em) {
+  .showcase-cards--six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

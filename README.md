@@ -14,7 +14,7 @@ keeps itself up to date.
 [![Coverage](https://codecov.io/gh/firsttris/plugin.video.sendtokodi/graph/badge.svg)](https://app.codecov.io/gh/firsttris/plugin.video.sendtokodi)
 [![Release](https://img.shields.io/github/v/release/firsttris/plugin.video.sendtokodi?label=Release&color=17b2e7)](https://github.com/firsttris/plugin.video.sendtokodi/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE.md)
-[![Docs](https://img.shields.io/badge/Docs-firsttris.github.io-17b2e7?logo=zensical&logoColor=white)](https://firsttris.github.io/plugin.video.sendtokodi/)
+[![Docs](https://img.shields.io/badge/Docs-firsttris.github.io-17b2e7?logo=astro&logoColor=white)](https://firsttris.github.io/plugin.video.sendtokodi/)
 [![Kodi 20+](https://img.shields.io/badge/Kodi-20%20%7C%2021-17B2E7?logo=kodi&logoColor=white)](https://kodi.tv)
 [![Powered by yt-dlp](https://img.shields.io/badge/Powered%20by-yt--dlp-ff0000)](https://github.com/yt-dlp/yt-dlp)
 
@@ -29,7 +29,7 @@ keeps itself up to date.
 
 🤖 **Let an agent set it up**: give Claude Code or another coding agent SSH access to your Kodi device, see [Quick start](#quick-start)
 
-<sub>Deutsch: SendToKodi ist ein Kodi-Add-on, das Links von YouTube, Twitch, Vimeo, SoundCloud und über 1000 weiteren Websites auf Kodi abspielt, gesendet vom Browser, Handy oder Skript. Add-on und [Dokumentation](https://firsttris.github.io/plugin.video.sendtokodi/) sind auf Englisch.</sub>
+<sub>Deutsch: SendToKodi ist ein Kodi-Add-on, das Links von YouTube, Twitch, Vimeo, SoundCloud und über 1000 weiteren Websites auf Kodi abspielt, gesendet vom Browser, Handy oder Skript. Das Add-on spricht auch Deutsch; die [Dokumentation](https://firsttris.github.io/plugin.video.sendtokodi/de/) hat Startseite und Übersicht auf Deutsch, alles Weitere auf Englisch.</sub>
 
 </div>
 

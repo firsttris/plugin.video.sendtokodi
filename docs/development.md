@@ -62,7 +62,7 @@ Add a test for every change in `core`; CI refuses pull requests whose tests fail
 | `core/subtitle_support.py` | Safe file names for downloaded subtitles. |
 | `core/service_runtime.py` | Workarounds for Kodi's embedded Python (`strptime`, `stderr`). |
 | `tests/` | pytest suite, one file per module. |
-| `docs/`, `mkdocs.yml` | This documentation. |
+| `docs/`, `website/` | This documentation and the website built from it. |
 | `.github/` | Workflows and the build and publish scripts. |
 
 Every call of the add-on runs in a new Python interpreter, so nothing in `core/` survives from one call to the next.
@@ -102,7 +102,7 @@ Kodi's log (`kodi.log` in the user data folder) is where `log()` calls from the 
 - **build-pr** runs the tests and builds the add-on ZIP for every pull request against `master`; the ZIP is attached
   to the run as an artifact for manual testing. Draft pull requests don't build; marking them *Ready for review* does.
 - **build-master** runs the tests on every push to `master` and uploads the coverage to Codecov.
-- **Docs** builds this documentation with `zensical build --strict` for pull requests that touch `docs/` and publishes
+- **Docs** builds and checks this documentation for pull requests that touch `docs/` or `website/` and publishes
   it to GitHub Pages on `master`.
 
 Documentation-only changes (`*.md`, `docs/`) don't trigger the test builds.
@@ -125,18 +125,19 @@ edited by hand for a release.
 
 ## Writing documentation
 
-The documentation is Markdown in `docs/`, built with [Zensical](https://zensical.org/), the successor of MkDocs Material,
-and published at [firsttris.github.io/plugin.video.sendtokodi](https://firsttris.github.io/plugin.video.sendtokodi/).
+The documentation is Markdown in `docs/`, built into
+[firsttris.github.io/plugin.video.sendtokodi](https://firsttris.github.io/plugin.video.sendtokodi/) with
+[Astro Starlight](https://starlight.astro.build/) and
+[@speicherstadt/docs](https://github.com/Speicherstadt/bausteine/tree/main/packages/docs). With [Bun](https://bun.sh):
 
 ```bash
-pip install -r requirements-docs.txt
-zensical serve      # live preview at http://127.0.0.1:8000
-zensical build --strict
+cd website
+bun install
+bun run dev                          # live preview
+bun run build && bun run check:dist  # fails on broken links and anchors
 ```
 
-`mkdocs.yml` holds the navigation (Zensical reads it unchanged); add new pages there. `index.md` is the start page
-that presents the product in pictures (styles in `docs/assets/stylesheets/startpage.css`); `overview.md` lists
-every page. `overrides/main.html` adds the preview image for shared links and structured data for search engines. Every page starts with a `description` in its front matter,
-which becomes the page's meta description for search engines. Links between pages are relative Markdown links
-(`settings.md#yt-dlp`), which work on GitHub and on the site alike. `--strict` fails on broken links, so run it before
-pushing; CI runs it on every pull request. The README on GitHub stays the short overview and links here for details.
+- A new page needs a `description` in its front matter and an entry in `website/src/nav.ts`.
+- `index.md` is the start page, `overview.md` leads to every page. Both exist in German too (`docs/de/`):
+  change them together.
+- Link pages relatively (`settings.md#yt-dlp`), which works on GitHub and on the site alike.
