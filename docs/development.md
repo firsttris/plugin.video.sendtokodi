@@ -79,10 +79,12 @@ ln -s ~/Projects/plugin.video.sendtokodi ~/.var/app/tv.kodi.Kodi/data/addons/plu
   first, then replace its folder with the symlink.
 - After a code change, restart Kodi or disable and re-enable the add-on.
 
-Or build a ZIP and use *Install from zip file*:
+Or build a ZIP and use *Install from zip file*. Kodi needs the add-on folder inside the ZIP, so zip it from its parent
+folder:
 
 ```bash
-zip -r plugin.video.sendtokodi-local.zip . -x "*.git*" "*__pycache__/*" ".pytest_cache/*" ".venv/*" "website/*" ".agents/*" ".claude/*"
+cd ..
+zip -r plugin.video.sendtokodi-local.zip plugin.video.sendtokodi -x "*.git*" "*__pycache__/*" "*/.pytest_cache/*" "*/.venv/*" "*/website/*" "*/.agents/*" "*/.claude/*"
 ```
 
 `log()` calls end up in Kodi's log (`kodi.log`); raise the level with `kodi -d` on Linux or *Settings → System →

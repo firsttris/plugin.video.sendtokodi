@@ -1,4 +1,15 @@
-/* What docs/index.md uses and @speicherstadt/docs does not style */
+/* What @speicherstadt/docs does not do for these docs */
+
+/* Phone: less room between columns, so the settings tables fit */
+@media screen and (max-width: 30em) {
+  .sl-markdown-content table :is(th, td) {
+    padding-inline: 0.25rem;
+    font-size: var(--sl-text-sm);
+    hyphens: auto;
+  }
+}
+
+/* The rest is what docs/index.md uses */
 
 .sl-markdown-content .showcase-hero .showcase-note {
   margin: 1.25rem auto 0;

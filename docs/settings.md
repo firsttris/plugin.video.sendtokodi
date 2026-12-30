@@ -88,7 +88,7 @@ Adaptive streaming (DASH and HLS, with quality switching) through
 | Setting | Default | What it does |
 |---|---|---|
 | **Check if my Kodi supports adaptive streaming** | | InputStream Helper checks ISA and installs it if possible. |
-| **Use original manifest (experimental)** | on | Gives ISA the site's own DASH or HLS manifest. |
+| **Use original manifest (experimental)** | on | Gives ISA the site's own DASH or HLS manifest. Off: direct stream URLs or the add-on's own DASH manifest. |
 | **Use DASH manifest builder (experimental)** | on | Joins separate video and audio streams, which YouTube needs above 720p. See [The DASH manifest builder](how-it-works.md#the-dash-manifest-builder). |
 | **DASH manifest refresh delay (seconds)** | 120 | After this long without a request, the next one rebuilds the manifest with fresh URLs. 10 to 600. |
 | **Ask which stream to play** | off | Lists all formats before every playback. See [Stream selection](usage.md#stream-selection). |
