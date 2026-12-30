@@ -1,19 +1,18 @@
 ---
 description: >-
-  Develop the SendToKodi Kodi add-on. Local setup, running the unit tests with pytest and coverage, the
-  project structure, running the add-on from a checkout in Kodi, continuous integration, releases and the
-  SendToKodi repository, writing documentation.
+  Develop SendToKodi: local setup, pytest and coverage, project structure, running from a checkout, CI, releases and
+  documentation.
 ---
 
 # Development
 
-The add-on is plain Python 3 on top of Kodi's `xbmc*` modules. The logic lives in the `core` package and is unit-tested
-without Kodi; `service.py` is the thin entry point Kodi runs.
+Plain Python 3 on Kodi's `xbmc*` modules. The logic is in `core/`, unit-tested without Kodi; `service.py` is the entry
+point Kodi runs.
 
 ## Setup
 
-Requirements: Python 3.8 or newer (the oldest Python a Kodi 20 build ships; CI tests several versions from 3.8 on)
-and `pip`.
+You need Python 3.8 or newer (the oldest a Kodi 20 build ships) and `pip`; on Debian and Ubuntu also
+`sudo apt install python3-venv`.
 
 ```bash
 git clone https://github.com/firsttris/plugin.video.sendtokodi.git
@@ -24,54 +23,47 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
 ```
 
-On Debian and Ubuntu, `python3-venv` has to be installed first (`sudo apt install python3-venv`).
-
 ## Tests
 
 ```bash
 pytest
 ```
 
-`pytest.ini` turns on coverage for every run. You get a console report with the missing lines, `coverage.xml` for CI
-and `htmlcov/index.html` to browse. `tests/conftest.py` provides stand-ins for the `xbmc`, `xbmcaddon`, `xbmcgui`,
-`xbmcplugin` and `xbmcvfs` modules, so the tests run on a normal Python. The tests cover parameter parsing, stream
-selection, the DASH builder, the runtime managers with their update policy, subtitles and the runtime actions.
-
-CI also runs `ruff check` for real errors (unused imports, undefined names, likely bugs) and Kodi's
-[add-on checker](https://github.com/xbmc/addon-check) on the built ZIP.
-
-Add a test for every change in `core`; CI refuses pull requests whose tests fail, and the coverage is reported to
-[Codecov](https://app.codecov.io/gh/firsttris/plugin.video.sendtokodi).
+- Every run measures coverage: missing lines on the console, `coverage.xml` for CI, `htmlcov/index.html` to browse.
+- `tests/conftest.py` stands in for `xbmc`, `xbmcaddon`, `xbmcgui`, `xbmcplugin` and `xbmcvfs`.
+- CI also runs `ruff check` and Kodi's [add-on checker](https://github.com/xbmc/addon-check) on the built ZIP.
+- Add a test for every change in `core`. Coverage goes to
+  [Codecov](https://app.codecov.io/gh/firsttris/plugin.video.sendtokodi).
 
 ## Project structure
 
 | Path | Contents |
 |---|---|
-| `service.py` | Entry point. Parses the request, prepares yt-dlp, resolves, hands the result to Kodi. Everything Kodi-specific that is hard to test lives here. |
-| `addon.xml` | Add-on manifest: ID, dependencies, metadata. The version is written in by the release build. |
-| `resources/settings.xml` | The settings dialog. Labels are string IDs from `resources/language/resource.language.en_gb/strings.po`; the German ones are in `resource.language.de_de`. Texts in the code go through `tr()` in `core/localization.py`. |
-| `core/addon_params.py` | Parsing of the plugin URL (`url`, `yt-dlp-options`, `action=queue`, the legacy form), the yt-dlp option merge, the JavaScript runtime choice, reading the settings. |
-| `core/playback_settings.py` | `PlaybackSettings` and `PlaybackEnvironment`: the settings and collaborators every playback path gets. |
-| `core/playback_selection.py` | Chooses the stream to play from yt-dlp's formats: manifest, DASH builder or progressive, resolution cap, headers. |
-| `core/dash_builder.py` | Builds DASH manifests from separate video and audio formats and serves them from a local HTTP server. |
-| `core/runtime/playback.py` | Turns a yt-dlp result into Kodi `ListItem`s: single videos, playlists, subtitles, InputStream Adaptive properties. |
-| `core/runtime/actions.py` | The settings actions: update now, manage versions, preparing the managed yt-dlp before a playback and the runtime update check after it. |
-| `core/managed_runtime.py` | Shared logic of the managed runtimes: version folders, pruning, update state. |
-| `core/ytdlp_manager.py`, `core/deno_manager.py` | Download, install, activate and list yt-dlp and Deno versions. |
-| `core/update_policy.py`, `core/runtime_update_state.py` | Check intervals, backoff and the persisted update state. |
-| `core/subtitle_support.py` | Safe file names for downloaded subtitles. |
-| `core/service_runtime.py` | Workarounds for Kodi's embedded Python (`strptime`, `stderr`). |
+| `service.py` | Entry point: parse, resolve, hand over to Kodi. Kodi-specific, hard-to-test code. |
+| `sponsorblock_service.py` | Background service: SponsorBlock skipping and resuming. |
+| `addon.xml` | Manifest; the release build writes the version in. |
+| `resources/settings.xml` | Settings dialog. Labels are string IDs in `resources/language/` (`en_gb`, `de_de`); code uses `tr()` from `core/localization.py`. |
+| `core/addon_params.py` | Plugin URL, yt-dlp option merge, JavaScript runtime choice, settings. |
+| `core/playback_settings.py` | Settings and collaborators of every playback path. |
+| `core/playback_selection.py` | Picks the stream: manifest, DASH builder or progressive, resolution cap, headers. |
+| `core/dash_builder.py` | Builds and serves DASH manifests. |
+| `core/history.py`, `core/resume.py`, `core/sponsorblock.py` | Playback history, resume positions, segments. |
+| `core/runtime/playback.py` | yt-dlp result to Kodi `ListItem`s, playlists, subtitles. |
+| `core/runtime/actions.py` | Settings actions, preparing yt-dlp, update check after playback. |
+| `core/managed_runtime.py`, `core/ytdlp_manager.py`, `core/deno_manager.py` | Download, install, activate and list yt-dlp and Deno versions. |
+| `core/update_policy.py`, `core/runtime_update_state.py` | Check intervals, backoff, update state. |
+| `core/subtitle_support.py` | Safe subtitle file names. |
+| `core/service_runtime.py` | Workarounds for Kodi's Python (`strptime`, `stderr`). |
 | `tests/` | pytest suite, one file per module. |
-| `docs/`, `website/` | This documentation and the website built from it. |
-| `.github/` | Workflows and the build and publish scripts. |
+| `docs/`, `website/` | This documentation and its website. |
+| `.github/` | Workflows, build and publish scripts. |
 
-Every call of the add-on runs in a new Python interpreter, so nothing in `core/` survives from one call to the next.
-Kodi frees an interpreter only after all threads of its call have ended, so a thread started by a call must end on its
-own (see the DASH manifest server). Remember that the `xbmc*` modules belong to the current call.
+Each add-on call runs in a new Python interpreter: nothing in `core/` survives it. Kodi frees the interpreter only
+after all its threads ended, so a thread must end on its own (like the DASH manifest server).
 
 ## Running the add-on from a checkout
 
-Kodi loads add-ons from its `addons` folder, so the simplest way is a symlink to the checkout:
+Symlink the checkout into Kodi's `addons` folder:
 
 ```bash
 # Standard Kodi installation
@@ -83,45 +75,40 @@ rm -rf ~/.var/app/tv.kodi.Kodi/data/addons/plugin.video.sendtokodi
 ln -s ~/Projects/plugin.video.sendtokodi ~/.var/app/tv.kodi.Kodi/data/addons/plugin.video.sendtokodi
 ```
 
-Enable the add-on in Kodi once (*Add-ons → My add-ons → Video add-ons → SendToKodi*). The dependencies have to be
-installed; installing a release first and then replacing the folder with the symlink is the easiest way to get them.
-After a code change, restart Kodi or disable and re-enable the add-on; Kodi caches nothing between playbacks, but the
-settings dialog is read on start.
+- Enable it once under *Add-ons → My add-ons → Video add-ons → SendToKodi*. To get the dependencies, install a release
+  first, then replace its folder with the symlink.
+- After a code change, restart Kodi or disable and re-enable the add-on.
 
-Alternatively, build a ZIP and install it with *Install from zip file*:
+Or build a ZIP and use *Install from zip file*:
 
 ```bash
-zip -r plugin.video.sendtokodi-local.zip . -x "*.git*" "__pycache__/*" ".pytest_cache/*" ".venv/*" "site/*"
+zip -r plugin.video.sendtokodi-local.zip . -x "*.git*" "*__pycache__/*" ".pytest_cache/*" ".venv/*" "website/*" ".agents/*" ".claude/*"
 ```
 
-Kodi's log (`kodi.log` in the user data folder) is where `log()` calls from the add-on end up; `kodi -d` on Linux or
-*Settings → System → Logging → Enable debug logging* raises the level.
+`log()` calls end up in Kodi's log (`kodi.log`); raise the level with `kodi -d` on Linux or *Settings → System →
+Logging → Enable debug logging*.
 
 ## Continuous integration
 
-- **build-pr** runs the tests and builds the add-on ZIP for every pull request against `master`; the ZIP is attached
-  to the run as an artifact for manual testing. Draft pull requests don't build; marking them *Ready for review* does.
-- **build-master** runs the tests on every push to `master` and uploads the coverage to Codecov.
-- **Docs** builds and checks this documentation for pull requests that touch `docs/` or `website/` and publishes
-  it to GitHub Pages on `master`.
+- **build-pr:** tests and add-on ZIP (attached to the run) for every pull request against `master`; drafts only once
+  *Ready for review*.
+- **build-master:** tests on every push to `master`, coverage to Codecov.
+- **Docs:** builds and checks the website for pull requests touching `docs/` or `website/`, publishes it on `master`.
 
 Documentation-only changes (`*.md`, `docs/`) don't trigger the test builds.
 
 ## Releases
 
-A release is a tag `vX.Y.Z`, the same scheme as in [firsttris/workflows](https://github.com/firsttris/workflows):
+A release is a tag `vX.Y.Z`, as in [firsttris/workflows](https://github.com/firsttris/workflows):
 
-1. *Actions → Bump version → Run workflow* with `patch`, `minor` or `major`. The workflow raises the highest existing
-   tag, tags the current commit on `master` and starts the release.
-2. **Release** runs the tests, builds the add-on ZIP with the version from the tag written into `addon.xml`
-   (`.github/scripts/build-addon.sh`), publishes it to the Kodi repository
-   [firsttris/repository.sendtokodi](https://github.com/firsttris/repository.sendtokodi)
-   (`.github/scripts/publish-addon.sh`, which adds the ZIP, updates the repository's `addon.xml` with the new version
-   and writes its MD5 file) and creates a GitHub release with generated notes and the ZIP.
-3. Kodi installations with the SendToKodi repository pick up the new version at their next add-on update check.
+1. *Actions → Bump version → Run workflow* with `patch`, `minor` or `major`: it tags `master` with the next version and
+   starts the release.
+2. **Release** runs the tests, builds the ZIP with that version in `addon.xml` (`.github/scripts/build-addon.sh`),
+   publishes it to [firsttris/repository.sendtokodi](https://github.com/firsttris/repository.sendtokodi)
+   (`.github/scripts/publish-addon.sh`: ZIP, `addon.xml`, MD5) and creates a GitHub release.
+3. Kodi installations with that repository pick it up at their next update check.
 
-`addon.xml` in the repository keeps a placeholder version; the build scripts set the real one. Nothing has to be
-edited by hand for a release.
+The version in `addon.xml` is a placeholder; never edit it for a release.
 
 ## Writing documentation
 
