@@ -29,7 +29,7 @@ python -m pip install -r requirements-dev.txt
 pytest
 ```
 
-- Every run measures coverage: missing lines on the console, `coverage.xml` for CI, `htmlcov/index.html` to browse.
+- Every run measures coverage (`pytest.ini`): missing lines on the console, `coverage.xml` for CI, `htmlcov/index.html` to browse.
 - `tests/conftest.py` stands in for `xbmc`, `xbmcaddon`, `xbmcgui`, `xbmcplugin` and `xbmcvfs`.
 - CI also runs `ruff check` and Kodi's [add-on checker](https://github.com/xbmc/addon-check) on the built ZIP.
 - Add a test for every change in `core`. Coverage goes to

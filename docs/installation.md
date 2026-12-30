@@ -10,9 +10,16 @@ Add the SendToKodi repository once, install the add-on from it, and Kodi keeps i
 
 ## Requirements
 
-- **Kodi 20 (Nexus) or newer** on Windows, Linux, macOS, Android, Android TV, Fire TV, LibreELEC or CoreELEC.
-- Internet access for the Kodi device.
-- A platform that can run Python add-ons (every normal Kodi installation can).
+- **Kodi 20 (Nexus) or newer**; 20 and 21 (Omega) are supported, Kodi 19 is too old.
+- Windows, Linux, macOS, Android (also Android TV, Fire TV), LibreELEC or CoreELEC.
+- Internet access for the Kodi device, see [First start](#first-start).
+
+Kodi installs the dependencies `script.module.inputstreamhelper` and `script.module.requests` itself.
+
+> [!NOTE]
+> Most large sites play through [InputStream Adaptive](https://kodi.wiki/view/Add-on:InputStream_Adaptive). Some Linux
+> distributions package it separately (`kodi-inputstream-adaptive`). *Settings → Adaptive → Check if my Kodi supports
+> adaptive streaming* checks and enables it.
 
 The add-on is not in the official Kodi repository: it downloads yt-dlp and Deno at runtime, which the official
 repository does not allow.

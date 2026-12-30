@@ -6,7 +6,11 @@ description: >-
 
 # SendToKodi documentation
 
-Send a video link from your browser or phone, and [Kodi](https://kodi.tv) plays it.
+Send a link from your browser or phone, and [Kodi](https://kodi.tv) plays it: YouTube, Twitch, Vimeo and
+[1000+ other websites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), resolved by
+[yt-dlp](https://github.com/yt-dlp/yt-dlp). The short version is the
+[README on GitHub](https://github.com/firsttris/plugin.video.sendtokodi#readme).
+
 New here? Start with [Installation](installation.md), then [send your first link](usage.md).
 
 ## Users
