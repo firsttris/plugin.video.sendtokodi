@@ -28,7 +28,7 @@ YouTube and a few other sites need a JavaScript runtime. The add-on manages [Den
 
 | Setting | Default | What it does |
 |---|---|---|
-| **JavaScript runtime mode** | `Auto` | `auto`: Deno, or QuickJS on ARMv7 if a path is set. `deno`: always Deno. `quickjs`: the binary below. `disabled`: none, YouTube won't play. |
+| **JavaScript runtime mode** | `Auto` | `auto`: Deno; QuickJS if a path is set and the device is ARMv7 or Deno is unavailable. `deno`: always Deno. `quickjs`: the binary below. `disabled`: none, YouTube won't play. |
 | **QuickJS binary path** (Advanced) | empty | Path to a `qjs` executable, for `quickjs` and `auto`. Needed on [ARMv7 devices](troubleshooting.md#armv7-devices-raspberry-pi-2-and-3-32-bit). |
 | **Auto-update Deno JavaScript runtime** | on | Downloads Deno when missing and checks for new releases. |
 | **Installed Deno version** | | Read only. |
