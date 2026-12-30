@@ -16,7 +16,7 @@ Settings marked *Advanced* or *Expert* show only at that Kodi settings level (bu
 | **Keep a playback history** | on | Lists what you played when you open the add-on. Off: nothing new is recorded and videos don't resume; old entries stay until you clear them. See [Playback history](usage.md#playback-history). |
 | **Continue videos where they were stopped** | on | A video you stopped halfway continues there. Needs the playback history. |
 | **Auto-download resolved media before playback** | off | Downloads first, then plays the local file. See [Downloading instead of streaming](usage.md#downloading-instead-of-streaming). |
-| **Media download path** (Advanced) | `special://profile/addon_data/plugin.video.sendtokodi/downloads` | Folder on this device or a share mounted by the operating system. Kodi paths such as `smb://` don't work. |
+| **Media download path** (Advanced) | add-on data folder | Default: `special://profile/addon_data/plugin.video.sendtokodi/downloads`. Must be on this device or a share mounted by the operating system; Kodi paths such as `smb://` don't work. |
 | **Maximum number of playlist entries** (Advanced) | 200 | Most entries of a playlist or channel put into Kodi's playlist; fewer start faster. *All* removes the limit. A link to a video inside a playlist always starts at that video. |
 | **Load only these subtitle languages** (Advanced) | empty (all) | Codes separated by commas, such as `en,de`; `de` includes `de-DE`. Playback waits for subtitles, so naming languages starts videos faster. |
 | **Enable legacy Python embed workarounds** (Expert) | off | Patch for a `stderr` quirk of Kodi's Python on some old builds. Only if a traceback in the log mentions `isatty`. |
