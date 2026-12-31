@@ -1,0 +1,3 @@
+- Docs: `docs/` (Markdown), built into the website by `website/`. As much as needed, as little as possible.
+- The start page and the overview exist in English and German (`docs/de/`): change both in the same pull request.
+- Every change to Markdown gets the review in `.agents/skills/docs-review/SKILL.md`.

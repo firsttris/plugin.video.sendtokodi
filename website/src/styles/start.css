@@ -1,0 +1,25 @@
+/* What @speicherstadt/docs does not do for these docs */
+
+/* Phone: less room between columns, so the settings tables fit */
+@media screen and (max-width: 30em) {
+  .sl-markdown-content table :is(th, td) {
+    padding-inline: 0.25rem;
+    font-size: var(--sl-text-sm);
+    hyphens: auto;
+  }
+}
+
+/* The rest is what docs/index.md uses */
+
+.sl-markdown-content .showcase-hero .showcase-note {
+  margin: 1.25rem auto 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+
+/* Six cards: three columns on the desktop instead of a half-empty second row */
+@media screen and (min-width: 60em) {
+  .showcase-cards--six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

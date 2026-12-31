@@ -25,10 +25,12 @@ zip -r "$RUNNER_TEMP/plugin.video.sendtokodi-$VERSION.zip" plugin.video.sendtoko
        "plugin.video.sendtokodi/playlist-example.m3u" \
        "plugin.video.sendtokodi/tests/*" \
        "plugin.video.sendtokodi/docs/*" \
-       "plugin.video.sendtokodi/mkdocs.yml" \
-       "plugin.video.sendtokodi/overrides/*" \
+       "plugin.video.sendtokodi/website/*" \
+       "plugin.video.sendtokodi/.agents/*" \
+       "plugin.video.sendtokodi/.claude/*" \
+       "plugin.video.sendtokodi/AGENTS.md" \
+       "plugin.video.sendtokodi/CLAUDE.md" \
        "plugin.video.sendtokodi/requirements-dev.txt" \
-       "plugin.video.sendtokodi/requirements-docs.txt" \
        "plugin.video.sendtokodi/pytest.ini" \
        "plugin.video.sendtokodi/.coveragerc" \
        "plugin.video.sendtokodi/.editorconfig" \

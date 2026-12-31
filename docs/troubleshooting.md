@@ -1,146 +1,129 @@
 ---
 description: >-
-  Fix SendToKodi problems in Kodi. Video doesn't play, "Could not resolve the url", YouTube "Sign in to
-  confirm you're not a bot", yt-dlp unavailable, Deno on Raspberry Pi and ARMv7, adaptive streaming, where to
-  find the Kodi log and how to report a bug.
+  Video doesn't play in SendToKodi? Fix "Could not resolve the url", YouTube bot checks, missing yt-dlp, Raspberry Pi
+  and Android, and find the Kodi log.
 ---
 
 # Troubleshooting
 
-Most problems have one of three causes: the website changed and yt-dlp needs an update, the JavaScript runtime is
-missing, or the client cannot reach Kodi. This page goes from the most common to the rare ones.
+Usually the website changed, the JavaScript runtime is missing, or your device can't reach Kodi. Start at the top.
 
 ## First steps for any problem
 
-1. **Update yt-dlp.** *Settings → yt-dlp → Update yt-dlp now*. Websites change constantly and the fix is almost
-   always a new yt-dlp. If the stable release doesn't help, switch the **yt-dlp release channel** to *Nightly*, which
-   gets site fixes weeks earlier, and update again.
-2. **Check the URL with yt-dlp outside Kodi.** On any computer with yt-dlp installed:
+1. **Update yt-dlp:** *Settings → yt-dlp → Update yt-dlp now*. Still broken? Switch **yt-dlp release channel** to
+   *Nightly*, which gets site fixes weeks earlier, and update again.
+2. **Try the URL with yt-dlp on any computer:**
 
     ```bash
     yt-dlp --simulate "<url>"   # can yt-dlp resolve it at all?
     yt-dlp -g "<url>"           # the direct media URLs yt-dlp would pick
     ```
 
-    If yt-dlp fails there too, the problem is in yt-dlp or the website, not in the add-on. Search
-    [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) for the site; once yt-dlp fixes it, the add-on picks
-    up the fix with its next update check.
+    Fails there too? It's yt-dlp or the website. Search [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues);
+    once fixed there, the add-on picks it up with its next update.
 
-3. **Read Kodi's log.** The add-on logs every step and yt-dlp's full error message. The log file is `kodi.log` in
-   Kodi's user data folder: `~/.kodi/temp/` on Linux, `%APPDATA%\Kodi\` on Windows, `~/Library/Logs/` on macOS,
-   `/storage/.kodi/temp/` on LibreELEC and CoreELEC, and reachable through Kore or the Kodi web interface on Android.
-   Search for `plugin.video.sendtokodi`. The [Kodi wiki](https://kodi.wiki/view/Log_file) explains how to enable
-   debug logging for more detail.
+3. **Read Kodi's log**, `kodi.log`, and search for `plugin.video.sendtokodi`:
+
+    | System | Folder |
+    |---|---|
+    | Linux | `~/.kodi/temp/` |
+    | Windows | `%APPDATA%\Kodi\` |
+    | macOS | `~/Library/Logs/` |
+    | LibreELEC, CoreELEC | `/storage/.kodi/temp/` |
+    | Android | through Kore or Kodi's web interface |
+
+    For more detail, [enable debug logging](https://kodi.wiki/view/Log_file).
 
 ## "Could not resolve the url, check the log for more info"
 
-yt-dlp could not get stream information for the URL. For common causes the notification names the reason, such as *This
-video is private*. The log has the yt-dlp error right above this message. Typical reasons:
+yt-dlp got no stream for the link. Often the notification names the reason, such as *This video is private*. The log
+has yt-dlp's error right above:
 
 | Message in the log | Cause and fix |
 |---|---|
-| `Unsupported URL` | yt-dlp has no extractor for this site. Check the [supported sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Direct links to media files (`.mp4`, `.m3u8`) still play. |
-| `Sign in to confirm you're not a bot` | YouTube's bot check. Update yt-dlp (try *Nightly*). If it persists, pass browser cookies through a [yt-dlp config file](settings.md#using-a-yt-dlp-config-file) with `--cookies`. |
-| `Requested format is not available`, `No video formats found` | Often a missing JavaScript runtime on YouTube: see [YouTube doesn't play](#youtube-doesnt-play). Otherwise a yt-dlp update. |
-| `Video unavailable`, `Private video`, `This video is available to members only` | The site refuses; cookies of a logged-in account may help for private and member content. |
-| `HTTP Error 403` | The site blocks the request. Usually fixed by a yt-dlp update; sometimes by cookies or a different `--extractor-args` client. |
-| `Could not load yt-dlp config` | The config file has an invalid option. The log names it. |
-| `yt-dlp import failed`, `yt-dlp is unavailable` | See [yt-dlp is unavailable](#yt-dlp-is-unavailable). |
+| `Unsupported URL` | Not a [supported site](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Direct media links (`.mp4`, `.m3u8`) still play. |
+| `Sign in to confirm you're not a bot` | YouTube's bot check. Update yt-dlp (try *Nightly*); else pass cookies with `--cookies` in a [yt-dlp config file](settings.md#using-a-yt-dlp-config-file). |
+| `Requested format is not available`, `No video formats found` | On YouTube often a missing JavaScript runtime ([below](#youtube-doesnt-play)). Else update yt-dlp. |
+| `Video unavailable`, `Private video`, `This video is available to members only` | The site refuses. Cookies of a logged-in account may help. |
+| `HTTP Error 403` | The site blocks the request. Update yt-dlp; sometimes cookies or another `--extractor-args` client help. |
+| `Could not load yt-dlp config` | An invalid option in your config file; the log names it. |
+| `yt-dlp import failed`, `yt-dlp is unavailable` | See [below](#yt-dlp-is-unavailable). |
 
 ## YouTube doesn't play
 
-YouTube needs a JavaScript runtime since 2025. Check *Settings → JavaScript Runtime*:
+YouTube needs a JavaScript runtime. Check *Settings → JavaScript Runtime*:
 
 - **JavaScript runtime mode** must not be *disabled*.
-- **Installed Deno version** must show a version. If it shows *not installed*, press **Update Deno now** and watch
-  the log for download errors (no internet, no GitHub access, no Deno build for the platform).
-- On a Raspberry Pi 2 or 3 with a 32-bit OS, or another ARMv7 device, Deno is not available; use QuickJS, see
-  [ARMv7 devices](#armv7-devices-raspberry-pi-2-and-3-32-bit).
-- Update yt-dlp as well. YouTube changes often and *Nightly* usually has the fix first.
+- **Installed Deno version** shows *not installed*? Press **Update Deno now** and check the log (no internet, no GitHub
+  access, no Deno build for your platform).
+- 32-bit Raspberry Pi 2 or 3, or another ARMv7 device? [Use QuickJS](#armv7-devices-raspberry-pi-2-and-3-32-bit).
+- Update yt-dlp too; *Nightly* usually has the fix first.
 
-Only up to 720p plays, or the quality is low: the high qualities need the DASH manifest builder and InputStream
-Adaptive. Turn on *Use DASH manifest builder* in *Settings → Adaptive*, run *Check if my Kodi supports adaptive
-streaming* and raise **Maximum resolution** if you capped it.
+**Only up to 720p or low quality?** Turn on *Use DASH manifest builder* in *Settings → Adaptive*, run *Check if my
+Kodi supports adaptive streaming* and raise **Maximum resolution**.
 
 ## yt-dlp is unavailable
 
-The add-on could not import yt-dlp:
-
-- With the **Stable** or **Nightly** channel: the download failed. The log shows why (no internet access, GitHub
-  unreachable, no space in the profile folder). Press **Update yt-dlp now** to retry. If auto-update is off and you
-  declined the download dialog, the add-on asks again after a day; pressing *Update yt-dlp now* installs immediately.
-- With the **System** channel: Kodi's Python cannot import `yt_dlp` or one of its dependencies. Install the package
-  for the Python Kodi uses, or switch to *Stable*.
+- **Stable** or **Nightly**: the download failed; the log says why (no internet, GitHub unreachable, disk full). Press
+  **Update yt-dlp now**. If you declined the download, the add-on asks again after a day.
+- **System**: Kodi's Python can't import `yt_dlp` or a dependency. Install it for that Python, or switch to *Stable*.
 
 ## Playback starts but stops, stutters or has no sound
 
-- **No sound or no picture on YouTube:** the manifest builder combined streams Kodi cannot decode, for example an
-  AV1 video on a device without AV1 decoding. Lower **Maximum resolution** (lower resolutions use H.264 more often)
-  or turn on **Ask which stream to play** and pick an `avc1`/`mp4a` combination.
-- **Audio-only HLS stream is silent:** keep **Audio-only HLS: disable Opus for native m3u streams** on; Kodi's HLS
-  demuxer cannot play Opus.
-- **Playback stops after a pause or a seek:** stream URLs expire. The DASH builder regenerates its manifest with fresh
-  URLs when it was not requested for the refresh delay; a lower **DASH manifest refresh delay** makes it refresh sooner.
-- **Stutter at high resolutions:** the device cannot decode or the network cannot deliver it. Cap **Maximum
-  resolution**, or choose *Adaptive* so InputStream Adaptive adapts to the bandwidth.
-- **Stream fails after a few seconds with a 403 in the log:** the site checks headers. A yt-dlp update usually fixes
-  it; make sure *Use original manifest* is on, so ISA gets the site's manifest with the matching headers.
+| Symptom | Fix |
+|---|---|
+| No sound or no picture on YouTube | Kodi can't decode a stream, such as AV1. Lower **Maximum resolution** (more H.264), or turn on **Ask which stream to play** and pick `avc1`/`mp4a`. |
+| Audio-only HLS is silent | Keep **Audio-only HLS: disable Opus for native m3u streams** on. |
+| Stops after pause or seek | Stream URLs expired. Lower **DASH manifest refresh delay**. |
+| Stutter at high resolutions | Cap **Maximum resolution**, or choose *Adaptive* to follow your bandwidth. |
+| Fails after seconds with a 403 in the log | Update yt-dlp, and keep **Use original manifest** on. |
 
 ## Adaptive streaming checks fail
 
-*Settings → Adaptive → Check if my Kodi supports adaptive streaming* runs InputStream Helper. If it reports that
-InputStream Adaptive is missing or disabled, enable it under *Add-ons → My add-ons → VideoPlayer InputStream*; on
-Linux distributions it may be a separate package (`kodi-inputstream-adaptive`). Without ISA only progressive formats
-play, which means lower quality on most sites.
+If *Check if my Kodi supports adaptive streaming* reports InputStream Adaptive as missing or disabled, enable it under
+*Add-ons → My add-ons → VideoPlayer InputStream*. On some Linux distributions it is a separate package
+(`kodi-inputstream-adaptive`). Without it, most sites play in lower quality.
 
 ## ARMv7 devices (Raspberry Pi 2 and 3, 32-bit)
 
-Deno has no 32-bit ARM build, so YouTube does not play with the default runtime on a Raspberry Pi 2 or 3 running a
-32-bit OS (LibreELEC for RPi2/3, Raspberry Pi OS 32-bit), or on other ARMv7 boxes. Options:
+Deno has no 32-bit ARM build, so YouTube doesn't play with the default runtime (Raspberry Pi 2 or 3 with a 32-bit OS
+such as LibreELEC for RPi2/3 or Raspberry Pi OS 32-bit, and other ARMv7 boxes). Either:
 
-- **Use a 64-bit OS** if the hardware allows (Raspberry Pi 3 with 64-bit LibreELEC or Raspberry Pi OS), then Deno
-  works.
-- **Use QuickJS.** Install a `qjs` binary for your platform (from your distribution's packages or a build of
-  [QuickJS](https://bellard.org/quickjs/)), set **JavaScript runtime mode** to `quickjs` and enter the path under
-  **QuickJS binary path**. In `auto` mode the add-on also prefers QuickJS on ARMv7 as soon as a path is set.
+- **Use a 64-bit OS** if the hardware allows (Raspberry Pi 3); then Deno works.
+- **Use QuickJS:** install a `qjs` binary (from your distribution or built from
+  [QuickJS](https://bellard.org/quickjs/)), set **JavaScript runtime mode** to `quickjs` and enter its path under
+  **QuickJS binary path**. In `auto` mode, a set path is enough.
 
 ## Android (Android TV, Fire TV)
 
-Deno has no Android build, so the add-on does not download it on Android. YouTube needs a JavaScript runtime for
-its challenges, so YouTube plays on Android only with a QuickJS binary that Kodi is allowed to execute: set
-**JavaScript runtime mode** to `quickjs` and enter the path under **QuickJS binary path**. Newer Android versions
-may block running binaries from app storage. Other sites without JavaScript challenges are not affected.
-
-Earlier versions of the add-on downloaded the Linux build of Deno on Android, which cannot run there. That
-download is removed automatically.
+Deno has no Android build, so **YouTube plays only with a QuickJS binary that Kodi may execute**: set **JavaScript
+runtime mode** to `quickjs` and enter the path under **QuickJS binary path**. Newer Android versions may block
+binaries in app storage. Sites without JavaScript challenges are not affected.
 
 ## The client cannot reach Kodi
 
-If the browser extension, the Shortcut or Kore cannot connect, the problem is in Kodi's web server, not in the add-on:
+The problem is Kodi's web server, not the add-on:
 
-- *Settings → Services → Control → Allow remote control via HTTP* must be on, with a username and password.
-- The port is 8080 by default; a firewall on the Kodi device may block it.
-- The client and Kodi must be on the same network, and the IP address must be current (give the Kodi device a fixed
-  IP in your router).
-- Kodi only speaks HTTP. Use HTTPS in a client only if a reverse proxy with a certificate sits in front of Kodi.
+- *Settings → Services → Control → Allow remote control via HTTP* is on, with username and password.
+- Port 8080 by default; a firewall on the Kodi device may block it.
+- Same network, current IP address (give Kodi a fixed IP in your router).
+- Kodi speaks only HTTP. HTTPS needs a reverse proxy with a certificate in front of it.
 
 The browser extension's [troubleshooting page](https://firsttris.github.io/chrome.sendtokodi/troubleshooting.html)
-covers its error messages one by one.
+explains its error messages.
 
 ## Kore sends YouTube links to another add-on
 
-Kore remembers a preferred add-on for shared links. Open Kore's settings and set SendToKodi as the add-on for shared
-YouTube (and other) links.
+In Kore's settings, set SendToKodi as the add-on for shared YouTube (and other) links.
 
 ## Reporting a bug
 
-Before opening an issue, check that the URL works with yt-dlp outside Kodi (see above). If it does and Kodi still
-fails, [open an issue](https://github.com/firsttris/plugin.video.sendtokodi/issues/new/choose) with:
+Works with yt-dlp on a computer but not in Kodi? [Open an issue](https://github.com/firsttris/plugin.video.sendtokodi/issues/new/choose)
+with:
 
-- The URL (or a similar public one, if the original is private)
-- Kodi version and platform (for example *Kodi 21 on LibreELEC 12, Raspberry Pi 4*)
-- The add-on version and the installed yt-dlp and Deno versions from the settings
-- The relevant part of Kodi's log, with debug logging on, as a code block or a paste link
+- the URL (or a similar public one)
+- Kodi version and platform, such as *Kodi 21 on LibreELEC 12, Raspberry Pi 4*
+- add-on, yt-dlp and Deno versions from the settings
+- the relevant part of the log, with debug logging on
 
-If the URL fails with yt-dlp outside Kodi as well, report it to [yt-dlp](https://github.com/yt-dlp/yt-dlp/issues)
-instead; the add-on will pick up the fix automatically with its next yt-dlp update.
+If it fails with yt-dlp too, report it to [yt-dlp](https://github.com/yt-dlp/yt-dlp/issues) instead.
