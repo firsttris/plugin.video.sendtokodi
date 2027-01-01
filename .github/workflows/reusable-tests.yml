@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: '3.15'
       - run: python -m pip install kodi-addon-checker
       - name: Build addon
         run: $GITHUB_WORKSPACE/.github/scripts/build-addon.sh "$(python .github/scripts/read_addon_version.py)"
